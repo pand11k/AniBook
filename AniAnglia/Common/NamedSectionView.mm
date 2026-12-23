@@ -46,7 +46,7 @@
 -(void)setup {
     _name_label = [UILabel new];
     _name_label.text = _name;
-    _name_label.font = [UIFont systemFontOfSize:22];
+    _name_label.font = [UIFont systemFontOfSize:20 weight:UIFontWeightBold];
     
     _show_all_button = [UIButton new];
     [_show_all_button setTitle:NSLocalizedString(@"app.common.named_section.show_all", "") forState:UIControlStateNormal];

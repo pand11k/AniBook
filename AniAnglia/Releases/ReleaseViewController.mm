@@ -838,17 +838,19 @@
     _content_stack_view.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(0, 10, 0, 10);
     
     _release_image_view = [LoadableImageView new];
-    _release_image_view.layer.cornerRadius = 16.0;
+    _release_image_view.layer.cornerRadius = 30.0;
     _release_image_view.layer.masksToBounds = YES;
     _release_image_view.contentMode = UIViewContentModeScaleAspectFill;
 
     _title_label = [UILabel new];
-    _title_label.numberOfLines = 0;
+    _title_label.numberOfLines = 3;
+    _title_label.textAlignment = NSTextAlignmentCenter;
+    _title_label.font = [UIFont systemFontOfSize:22 weight:UIFontWeightBold];
 
-    [_title_label setFont:[UIFont boldSystemFontOfSize:24]];
-    
     _orig_title_label = [UILabel new];
-    _orig_title_label.numberOfLines = 0;
+    _orig_title_label.numberOfLines = 2;
+    _orig_title_label.textAlignment = NSTextAlignmentCenter;
+    _orig_title_label.font = [UIFont systemFontOfSize:14 weight:UIFontWeightRegular];
     
     _actions_stack_view = [UIStackView new];
     _actions_stack_view.axis = UILayoutConstraintAxisHorizontal;
@@ -860,17 +862,19 @@
     [_add_list_button setImage:[UIImage systemImageNamed:@"chevron.down"] forState:UIControlStateNormal];
     [_add_list_button setMenu:[self makeAddListButtonMenu]];
     _add_list_button.showsMenuAsPrimaryAction = YES;
-    _add_list_button.layer.cornerRadius = 12.0;
+    _add_list_button.layer.cornerRadius = 14.0;
     _add_list_button.contentEdgeInsets = UIEdgeInsetsMake(0, 6, 0, 6);
     
     _bookmark_button = [UIButton new];
     [_bookmark_button addTarget:self action:@selector(onBookmarkButtonPressed:) forControlEvents:UIControlEventTouchUpInside];
-    _bookmark_button.layer.cornerRadius = 12.0;
+    _bookmark_button.layer.cornerRadius = 14.0;
     _bookmark_button.contentEdgeInsets = UIEdgeInsetsMake(0, 6, 0, 6);
     
     _play_button = [UIButton new];
     [_play_button setTitle:NSLocalizedString(@"app.release.play_button.title", "") forState:UIControlStateNormal];
-    _play_button.layer.cornerRadius = 14.0;
+    [_play_button setImage:[UIImage systemImageNamed:@"play.fill"] forState:UIControlStateNormal];
+    _play_button.imageEdgeInsets = UIEdgeInsetsMake(0, -8, 0, 8);
+    _play_button.layer.cornerRadius = 12.0;
     [_play_button addTarget:self action:@selector(onPlayButtonPressed:) forControlEvents:UIControlEventTouchUpInside];
 
     _note_label = [UILabel new];
@@ -1004,15 +1008,15 @@
         [_content_stack_view.bottomAnchor constraintEqualToAnchor:_scroll_view.bottomAnchor],
 //        [_content_stack_view.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor], // wow, how this expand/collapse effect works??
         
-        [_release_image_view.heightAnchor constraintEqualToConstant:340],
-        [_release_image_view.widthAnchor constraintEqualToAnchor:_release_image_view.heightAnchor multiplier:(10. / 16)],
+        [_release_image_view.heightAnchor constraintEqualToConstant:300],
+        [_release_image_view.widthAnchor constraintEqualToAnchor:_release_image_view.heightAnchor multiplier:(2. / 3)],
         
         [_title_label.widthAnchor constraintEqualToAnchor:_content_stack_view.layoutMarginsGuide.widthAnchor constant:-50],
 
         [_orig_title_label.widthAnchor constraintEqualToAnchor:_content_stack_view.layoutMarginsGuide.widthAnchor constant:-50],
         
         [_actions_stack_view.widthAnchor constraintEqualToAnchor:_content_stack_view.layoutMarginsGuide.widthAnchor],
-        [_actions_stack_view.heightAnchor constraintEqualToConstant:30],
+        [_actions_stack_view.heightAnchor constraintEqualToConstant:52],
         
         [_prod_info_view.widthAnchor constraintEqualToAnchor:_content_stack_view.layoutMarginsGuide.widthAnchor],
         [_ep_info_view.widthAnchor constraintEqualToAnchor:_content_stack_view.layoutMarginsGuide.widthAnchor],
@@ -1021,7 +1025,7 @@
         [_description_label.widthAnchor constraintEqualToAnchor:_content_stack_view.layoutMarginsGuide.widthAnchor],
 
         [_play_button.widthAnchor constraintEqualToAnchor:_content_stack_view.layoutMarginsGuide.widthAnchor],
-        [_play_button.heightAnchor constraintEqualToConstant:50],
+        [_play_button.heightAnchor constraintEqualToConstant:48],
         
         [_note_label.widthAnchor constraintEqualToAnchor:_content_stack_view.layoutMarginsGuide.widthAnchor],
     ]];
@@ -1048,6 +1052,7 @@
     _play_button.backgroundColor = [AppColorProvider primaryColor];
     _play_button.titleLabel.font = [UIFont systemFontOfSize:16 weight:UIFontWeightBold];
     [_play_button setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
+    _play_button.tintColor = [UIColor whiteColor];
     _note_label.textColor = [AppColorProvider textSecondaryColor];
 }
 
