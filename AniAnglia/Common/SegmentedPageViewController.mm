@@ -172,7 +172,9 @@
     NSInteger count = _segmented_control.numberOfSegments;
     CGFloat segment_width = _segmented_control.bounds.size.width / count;
     NSInteger index = MAX(0, MIN(_segmented_control.selectedSegmentIndex, count - 1));
-    CGFloat indicator_width = 40.0;
+    NSString* title = index < (NSInteger)_segment_titles.count ? _segment_titles[index] : @"";
+    CGFloat indicator_width = [title sizeWithAttributes:@{NSFontAttributeName: [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold]}].width + 8.0;
+    indicator_width = MIN(MAX(indicator_width, 24.0), segment_width - 8.0);
     CGRect frame = CGRectMake(_segmented_control.frame.origin.x + segment_width * index + (segment_width - indicator_width) / 2.0,
                               _segmented_control.frame.origin.y + _segmented_control.bounds.size.height - 3.0,
                               indicator_width, 3.0);

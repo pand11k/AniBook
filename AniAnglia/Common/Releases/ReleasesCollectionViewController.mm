@@ -50,51 +50,53 @@
 -(void)setup {
     _image_view = [LoadableImageView new];
     _image_view.clipsToBounds = YES;
-    _image_view.layer.cornerRadius = 14;
+    _image_view.layer.cornerRadius = 16;
     _image_view.contentMode = UIViewContentModeScaleAspectFill;
     
     _title_label = [UILabel new];
     _title_label.numberOfLines = 2;
     _title_label.lineBreakMode = NSLineBreakByTruncatingTail;
-    _title_label.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
+    _title_label.font = [UIFont systemFontOfSize:13 weight:UIFontWeightMedium];
 
     _episode_count_label = [UILabel new];
     _episode_count_label.numberOfLines = 1;
-    _episode_count_label.font = [UIFont systemFontOfSize:12.5 weight:UIFontWeightRegular];
+    _episode_count_label.font = [UIFont systemFontOfSize:12 weight:UIFontWeightRegular];
     
     _list_status_label = [UILabel new];
     _list_status_label.textAlignment = NSTextAlignmentCenter;
-    _list_status_label.font = [UIFont systemFontOfSize:13 weight:UIFontWeightMedium];
-    _list_status_label.textColor = [UIColor colorWithWhite:1.0 alpha:0.92];
+    _list_status_label.font = [UIFont systemFontOfSize:12 weight:UIFontWeightMedium];
+    _list_status_label.textColor = [UIColor colorWithRed:0xd5/255.0 green:0xdb/255.0 blue:0xff/255.0 alpha:1.0];
+    _list_status_label.layer.cornerRadius = 10;
+    _list_status_label.layer.masksToBounds = YES;
     _list_status_label.hidden = YES;
     
     [self.contentView addSubview:_image_view];
     [self.contentView addSubview:_title_label];
     [self.contentView addSubview:_episode_count_label];
-    [_image_view addSubview:_list_status_label];
+    [self.contentView addSubview:_list_status_label];
     
     _image_view.translatesAutoresizingMaskIntoConstraints = NO;
     _title_label.translatesAutoresizingMaskIntoConstraints = NO;
     _episode_count_label.translatesAutoresizingMaskIntoConstraints = NO;
     _list_status_label.translatesAutoresizingMaskIntoConstraints = NO;
     [NSLayoutConstraint activateConstraints:@[
-        [_image_view.topAnchor constraintEqualToAnchor:self.contentView.topAnchor],
-        [_image_view.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor],
-        [_image_view.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor],
-        [_image_view.heightAnchor constraintEqualToAnchor:_image_view.widthAnchor multiplier:1.5],
+        [_image_view.topAnchor constraintEqualToAnchor:self.contentView.topAnchor constant:12],
+        [_image_view.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:8],
+        [_image_view.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-8],
+        [_image_view.heightAnchor constraintEqualToConstant:162],
         
-        [_list_status_label.leadingAnchor constraintEqualToAnchor:_image_view.leadingAnchor],
-        [_list_status_label.trailingAnchor constraintEqualToAnchor:_image_view.trailingAnchor],
-        [_list_status_label.bottomAnchor constraintEqualToAnchor:_image_view.bottomAnchor],
-        [_list_status_label.heightAnchor constraintEqualToConstant:28],
+        [_list_status_label.leadingAnchor constraintEqualToAnchor:_image_view.leadingAnchor constant:6],
+        [_list_status_label.trailingAnchor constraintEqualToAnchor:_image_view.trailingAnchor constant:-6],
+        [_list_status_label.bottomAnchor constraintEqualToAnchor:_image_view.bottomAnchor constant:6],
+        [_list_status_label.heightAnchor constraintEqualToConstant:20],
         
-        [_title_label.topAnchor constraintEqualToAnchor:_image_view.bottomAnchor constant:7],
-        [_title_label.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor],
-        [_title_label.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor],
+        [_title_label.topAnchor constraintEqualToAnchor:_image_view.bottomAnchor constant:10],
+        [_title_label.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:12],
+        [_title_label.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-12],
         
-        [_episode_count_label.topAnchor constraintEqualToAnchor:_title_label.bottomAnchor constant:4],
-        [_episode_count_label.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor],
-        [_episode_count_label.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor],
+        [_episode_count_label.topAnchor constraintEqualToAnchor:_title_label.bottomAnchor constant:2],
+        [_episode_count_label.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:12],
+        [_episode_count_label.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-12],
     ]];
 }
 -(void)setupLayout {
@@ -131,7 +133,7 @@
     }
     _list_status_label.hidden = NO;
     _list_status_label.text = [ProfileListsView getListStatusName:list_status];
-    _list_status_label.backgroundColor = [[ProfileListsView getColorForListStatus:list_status] colorWithAlphaComponent:0.88];
+    _list_status_label.backgroundColor = [ProfileListsView getColorForListStatus:list_status];
 }
 
 @end
@@ -184,9 +186,9 @@
 -(void)setup {
     UICollectionViewFlowLayout* layout = [UICollectionViewFlowLayout new];
     layout.scrollDirection = _axis;
-    layout.sectionInset = UIEdgeInsetsMake(8, 12, 24, 12);
-    layout.minimumLineSpacing = 18;
-    layout.minimumInteritemSpacing = 10;
+    layout.sectionInset = UIEdgeInsetsMake(0, 0, 24, 0);
+    layout.minimumLineSpacing = 0;
+    layout.minimumInteritemSpacing = 0;
     
     _collection_view = [[UICollectionView alloc] initWithFrame:CGRectZero collectionViewLayout:layout];
     [_collection_view registerClass:ReleaseCollectionViewCell.class forCellWithReuseIdentifier:[ReleaseCollectionViewCell getIdentifier]];
@@ -315,7 +317,7 @@
     CGFloat width_inset = collection_view_layout.sectionInset.left + collection_view_layout.sectionInset.right;
     CGFloat item_insets = collection_view_layout.minimumInteritemSpacing * (_axis_item_count - 1);
     CGFloat item_width = floor((collection_view.bounds.size.width - width_inset - item_insets) / _axis_item_count);
-    return CGSizeMake(item_width, item_width * 1.5 + 66);
+    return CGSizeMake(item_width, 12 + 162 + 10 + 34 + 2 + 15 + 8);
 }
 
 -(UIContextMenuConfiguration *)collectionView:(UICollectionView *)collection_view contextMenuConfigurationForItemAtIndexPath:(NSIndexPath *)index_path point:(CGPoint)point {

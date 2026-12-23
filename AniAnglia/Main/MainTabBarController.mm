@@ -206,16 +206,16 @@
     _bookmarks_nav_controller = [[UINavigationController alloc] initWithRootViewController:_bookmarks_search_view_controller];
     _profile_nav_controller = [[UINavigationController alloc] initWithRootViewController:_profile_search_view_controller];
     
-    _main_nav_controller.tabBarItem.title = NSLocalizedString(@"app.main_tab_bar.main_tab.title", "");
+    _main_nav_controller.tabBarItem.accessibilityLabel = NSLocalizedString(@"app.main_tab_bar.main_tab.title", "");
     _main_nav_controller.tabBarItem.image = [UIImage systemImageNamed:@"house"];
     _main_nav_controller.tabBarItem.selectedImage = [UIImage systemImageNamed:@"house.fill"];
-    _discover_nav_controller.tabBarItem.title = NSLocalizedString(@"app.main_tab_bar.discover_tab.title", "");
+    _discover_nav_controller.tabBarItem.accessibilityLabel = NSLocalizedString(@"app.main_tab_bar.discover_tab.title", "");
     _discover_nav_controller.tabBarItem.image = [UIImage systemImageNamed:@"safari"];
     _discover_nav_controller.tabBarItem.selectedImage = [UIImage systemImageNamed:@"safari.fill"];
-    _bookmarks_nav_controller.tabBarItem.title = NSLocalizedString(@"app.main_tab_bar.bookmarks_tab.title", "");
+    _bookmarks_nav_controller.tabBarItem.accessibilityLabel = NSLocalizedString(@"app.main_tab_bar.bookmarks_tab.title", "");
     _bookmarks_nav_controller.tabBarItem.image = [UIImage systemImageNamed:@"bookmark"];
     _bookmarks_nav_controller.tabBarItem.selectedImage = [UIImage systemImageNamed:@"bookmark.fill"];
-    _profile_nav_controller.tabBarItem.title = NSLocalizedString(@"app.main_tab_bar.profile_tab.title", "");
+    _profile_nav_controller.tabBarItem.accessibilityLabel = NSLocalizedString(@"app.main_tab_bar.profile_tab.title", "");
     _profile_nav_controller.tabBarItem.image = [UIImage systemImageNamed:@"person"];
     _profile_nav_controller.tabBarItem.selectedImage = [UIImage systemImageNamed:@"person.fill"];
 
@@ -229,8 +229,11 @@
 
 -(void)setupLayout {
     self.view.backgroundColor = [AppColorProvider backgroundColor];
+    UIColor* selected_color = [UIColor colorWithDynamicProvider:^UIColor*(UITraitCollection* trait_collection) {
+        return trait_collection.userInterfaceStyle == UIUserInterfaceStyleLight ? [UIColor colorWithRed:0xf0/255.0 green:0x4e/255.0 blue:0x6c/255.0 alpha:1.0] : [UIColor colorWithRed:0xe8/255.0 green:0xde/255.0 blue:0xf7/255.0 alpha:1.0];
+    }];
     self.tabBar.unselectedItemTintColor = [AppColorProvider textSecondaryColor];
-    self.tabBar.tintColor = [AppColorProvider secondaryColor];
+    self.tabBar.tintColor = selected_color;
     self.tabBar.backgroundColor = [UIColor clearColor];
     self.tabBar.barTintColor = [UIColor clearColor];
     self.tabBar.clipsToBounds = NO;
@@ -242,6 +245,15 @@
     capsule.layer.cornerRadius = 22.5;
     capsule.layer.masksToBounds = YES;
     [self.tabBar insertSubview:capsule atIndex:0];
+    UIView* indicator = [UIView new];
+    indicator.tag = 0x414E4959;
+    indicator.userInteractionEnabled = NO;
+    indicator.backgroundColor = [UIColor colorWithDynamicProvider:^UIColor*(UITraitCollection* trait_collection) {
+        return trait_collection.userInterfaceStyle == UIUserInterfaceStyleLight ? [UIColor colorWithRed:0xff/255.0 green:0xda/255.0 blue:0xd7/255.0 alpha:1.0] : [UIColor colorWithRed:0x49/255.0 green:0x44/255.0 blue:0x58/255.0 alpha:1.0];
+    }];
+    indicator.layer.cornerRadius = 14;
+    indicator.layer.masksToBounds = YES;
+    [self.tabBar insertSubview:indicator aboveSubview:capsule];
 
     UITabBarAppearance* appearance = [UITabBarAppearance new];
     [appearance configureWithTransparentBackground];
@@ -253,9 +265,9 @@
         NSForegroundColorAttributeName: [AppColorProvider textSecondaryColor],
         NSFontAttributeName: [UIFont systemFontOfSize:10 weight:UIFontWeightMedium]
     }];
-    [item_appearance.selected setIconColor:[AppColorProvider secondaryColor]];
+    [item_appearance.selected setIconColor:selected_color];
     [item_appearance.selected setTitleTextAttributes:@{
-        NSForegroundColorAttributeName: [AppColorProvider secondaryColor],
+        NSForegroundColorAttributeName: selected_color,
         NSFontAttributeName: [UIFont systemFontOfSize:10 weight:UIFontWeightSemibold]
     }];
     self.tabBar.standardAppearance = appearance;
@@ -273,12 +285,22 @@
     CGFloat height = MAX(content_height - 4.0, 38.0);
     capsule.frame = CGRectMake(12.0, 2.0, self.tabBar.bounds.size.width - 24.0, height);
     capsule.layer.cornerRadius = height / 2.0;
-    [self.tabBar bringSubviewToFront:capsule];
-    for (UIView* subview in self.tabBar.subviews) {
-        if (subview != capsule) {
-            [self.tabBar bringSubviewToFront:subview];
-        }
+    UIView* indicator = [self.tabBar viewWithTag:0x414E4959];
+    if (indicator) {
+        NSUInteger count = self.viewControllers.count;
+        NSUInteger index = MIN(self.selectedIndex, count > 0 ? count - 1 : 0);
+        CGFloat slot_width = capsule.bounds.size.width / MAX(count, 1);
+        CGFloat pill_width = 54.0;
+        indicator.frame = CGRectMake(CGRectGetMidX(capsule.frame) - (count * slot_width) / 2.0 + slot_width * (index + 0.5) - pill_width / 2.0,
+                                     capsule.frame.origin.y + (height - 28.0) / 2.0,
+                                     pill_width, 28.0);
     }
+}
+
+-(void)setSelectedIndex:(NSUInteger)selected_index {
+    [super setSelectedIndex:selected_index];
+    [self.view setNeedsLayout];
+    [self.view layoutIfNeeded];
 }
 
 -(UIViewController*)inlineViewControllerForSearchViewController:(SearchViewController*)search_view_controller {
