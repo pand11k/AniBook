@@ -19,8 +19,9 @@
 @property(nonatomic, retain) LoadableImageView* image_view;
 @property(nonatomic, retain) UILabel* title_label;
 @property(nonatomic, retain) UILabel* episode_count_label;
-@property(nonatomic, retain) UILabel* rating_badge_label;
 @property(nonatomic, retain) UILabel* list_status_label;
+@property(nonatomic, copy) NSString* episode_text;
+@property(nonatomic) double rating_value;
 
 @end
 
@@ -42,73 +43,58 @@
 
 -(instancetype)initWithFrame:(CGRect)frame {
     self = [super initWithFrame:frame];
-    
     [self setup];
     [self setupLayout];
-    
     return self;
 }
 -(void)setup {
     _image_view = [LoadableImageView new];
     _image_view.clipsToBounds = YES;
-    _image_view.layer.cornerRadius = 16;
+    _image_view.layer.cornerRadius = 14;
     _image_view.contentMode = UIViewContentModeScaleAspectFill;
     
     _title_label = [UILabel new];
     _title_label.numberOfLines = 2;
-    _title_label.font = [UIFont systemFontOfSize:14 weight:UIFontWeightMedium];
+    _title_label.lineBreakMode = NSLineBreakByTruncatingTail;
+    _title_label.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
 
     _episode_count_label = [UILabel new];
-    _episode_count_label.font = [UIFont systemFontOfSize:13 weight:UIFontWeightRegular];
-    
-    _rating_badge_label = [UILabel new];
-    _rating_badge_label.clipsToBounds = YES;
-    _rating_badge_label.textAlignment = NSTextAlignmentCenter;
-    _rating_badge_label.font = [UIFont systemFontOfSize:12 weight:UIFontWeightBold];
-    _rating_badge_label.textColor = [UIColor whiteColor];
-    _rating_badge_label.layer.maskedCorners = kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner | kCALayerMinXMaxYCorner;
-    _rating_badge_label.layer.cornerRadius = 14;
+    _episode_count_label.numberOfLines = 1;
+    _episode_count_label.font = [UIFont systemFontOfSize:12.5 weight:UIFontWeightRegular];
     
     _list_status_label = [UILabel new];
     _list_status_label.textAlignment = NSTextAlignmentCenter;
+    _list_status_label.font = [UIFont systemFontOfSize:13 weight:UIFontWeightMedium];
+    _list_status_label.textColor = [UIColor colorWithWhite:1.0 alpha:0.92];
+    _list_status_label.hidden = YES;
     
     [self.contentView addSubview:_image_view];
     [self.contentView addSubview:_title_label];
     [self.contentView addSubview:_episode_count_label];
-    [_image_view addSubview:_rating_badge_label];
     [_image_view addSubview:_list_status_label];
     
     _image_view.translatesAutoresizingMaskIntoConstraints = NO;
     _title_label.translatesAutoresizingMaskIntoConstraints = NO;
     _episode_count_label.translatesAutoresizingMaskIntoConstraints = NO;
-    _rating_badge_label.translatesAutoresizingMaskIntoConstraints = NO;
     _list_status_label.translatesAutoresizingMaskIntoConstraints = NO;
-    // TODO: remove constraint errors
     [NSLayoutConstraint activateConstraints:@[
-        [_image_view.topAnchor constraintEqualToAnchor:self.contentView.layoutMarginsGuide.topAnchor],
-        [_image_view.leadingAnchor constraintEqualToAnchor:self.contentView.layoutMarginsGuide.leadingAnchor],
-        [_image_view.trailingAnchor constraintEqualToAnchor:self.contentView.layoutMarginsGuide.trailingAnchor],
+        [_image_view.topAnchor constraintEqualToAnchor:self.contentView.topAnchor],
+        [_image_view.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor],
+        [_image_view.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor],
+        [_image_view.heightAnchor constraintEqualToAnchor:_image_view.widthAnchor multiplier:1.5],
         
-        [_rating_badge_label.topAnchor constraintGreaterThanOrEqualToAnchor:_image_view.topAnchor],
-        [_rating_badge_label.leadingAnchor constraintGreaterThanOrEqualToAnchor:_image_view.leadingAnchor],
-        [_rating_badge_label.trailingAnchor constraintEqualToAnchor:_image_view.trailingAnchor],
-        [_rating_badge_label.widthAnchor constraintEqualToConstant:30],
-        [_rating_badge_label.heightAnchor constraintEqualToConstant:30],
-        [_rating_badge_label.bottomAnchor constraintEqualToAnchor:_image_view.bottomAnchor],
-        
-        [_title_label.topAnchor constraintEqualToAnchor:_image_view.bottomAnchor constant:5],
-        [_title_label.leadingAnchor constraintEqualToAnchor:self.contentView.layoutMarginsGuide.leadingAnchor],
-        [_title_label.trailingAnchor constraintEqualToAnchor:self.contentView.layoutMarginsGuide.trailingAnchor],
-        
-        [_episode_count_label.topAnchor constraintEqualToAnchor:_title_label.bottomAnchor constant:5],
-        [_episode_count_label.leadingAnchor constraintEqualToAnchor:self.contentView.layoutMarginsGuide.leadingAnchor],
-        [_episode_count_label.trailingAnchor constraintEqualToAnchor:self.contentView.layoutMarginsGuide.trailingAnchor],
-        [_episode_count_label.bottomAnchor constraintEqualToAnchor:self.contentView.layoutMarginsGuide.bottomAnchor],
-        
-        [_list_status_label.topAnchor constraintEqualToAnchor:_image_view.topAnchor],
         [_list_status_label.leadingAnchor constraintEqualToAnchor:_image_view.leadingAnchor],
         [_list_status_label.trailingAnchor constraintEqualToAnchor:_image_view.trailingAnchor],
-        [_list_status_label.bottomAnchor constraintLessThanOrEqualToAnchor:_image_view.bottomAnchor],
+        [_list_status_label.bottomAnchor constraintEqualToAnchor:_image_view.bottomAnchor],
+        [_list_status_label.heightAnchor constraintEqualToConstant:28],
+        
+        [_title_label.topAnchor constraintEqualToAnchor:_image_view.bottomAnchor constant:7],
+        [_title_label.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor],
+        [_title_label.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor],
+        
+        [_episode_count_label.topAnchor constraintEqualToAnchor:_title_label.bottomAnchor constant:4],
+        [_episode_count_label.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor],
+        [_episode_count_label.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor],
     ]];
 }
 -(void)setupLayout {
@@ -116,10 +102,6 @@
     _title_label.textColor = [AppColorProvider textColor];
     _episode_count_label.textColor = [AppColorProvider textSecondaryColor];
 }
--(void)layoutSubviews {
-    [super layoutSubviews];
-}
-
 -(void)setImageUrl:(NSURL*)image_url {
     [_image_view tryLoadImageWithURL:image_url];
 }
@@ -127,20 +109,29 @@
     _title_label.text = title;
 }
 -(void)setSetEpisodeCount:(NSString*)episode_count {
-    _episode_count_label.text = episode_count;
+    _episode_text = episode_count;
+    [self updateMeta];
 }
 -(void)setRating:(double)rating {
-    _rating_badge_label.text = [@(round(rating * 10) / 10) stringValue];
-    _rating_badge_label.backgroundColor = [ReleaseTableViewCell getBadgeColor:rating];
+    _rating_value = rating;
+    [self updateMeta];
+}
+-(void)updateMeta {
+    if (!_episode_text) return;
+    if (_rating_value > 0) {
+        _episode_count_label.text = [NSString stringWithFormat:@"%@ \u2022 %.1f", _episode_text, round(_rating_value * 10) / 10];
+    } else {
+        _episode_count_label.text = _episode_text;
+    }
 }
 -(void)setListStatus:(anixart::Profile::ListStatus)list_status {
     if (list_status == anixart::Profile::ListStatus::NotWatching) {
-        _list_status_label.text = nil;
-        _list_status_label.backgroundColor = [UIColor clearColor];
+        _list_status_label.hidden = YES;
         return;
     }
+    _list_status_label.hidden = NO;
     _list_status_label.text = [ProfileListsView getListStatusName:list_status];
-    _list_status_label.backgroundColor = [ProfileListsView getColorForListStatus:list_status];
+    _list_status_label.backgroundColor = [[ProfileListsView getColorForListStatus:list_status] colorWithAlphaComponent:0.88];
 }
 
 @end
@@ -193,7 +184,9 @@
 -(void)setup {
     UICollectionViewFlowLayout* layout = [UICollectionViewFlowLayout new];
     layout.scrollDirection = _axis;
-    layout.sectionInset = UIEdgeInsetsMake(0, 10, 0, 10);
+    layout.sectionInset = UIEdgeInsetsMake(8, 12, 24, 12);
+    layout.minimumLineSpacing = 18;
+    layout.minimumInteritemSpacing = 10;
     
     _collection_view = [[UICollectionView alloc] initWithFrame:CGRectZero collectionViewLayout:layout];
     [_collection_view registerClass:ReleaseCollectionViewCell.class forCellWithReuseIdentifier:[ReleaseCollectionViewCell getIdentifier]];
@@ -303,7 +296,8 @@
     NSInteger index = index_path.row;
     anixart::Release::Ptr release = [_data_provider getReleaseAtIndex:index];
     NSURL* image_url = [NSURL URLWithString:TO_NSSTRING(release->image_url)];
-    NSString* episode_count = [NSString stringWithFormat:@"%d/%d %@", release->episodes_released, release->episodes_total, NSLocalizedString(@"app.release.episode_count.end", "")];
+    int ep_total = release->episodes_total != 0 ? release->episodes_total : release->episodes_released;
+    NSString* episode_count = [NSString stringWithFormat:@"%d %@", ep_total, NSLocalizedString(@"app.release.episode_count.end", "")];
     
     [cell setImageUrl:image_url];
     [cell setTitle:TO_NSSTRING(release->title_ru)];
@@ -318,11 +312,10 @@
         return CGSizeMake(collection_view.frame.size.height * (9. / 16), collection_view.frame.size.height);
     }
     
-    // TODO: fix without strange constant
-    CGFloat width_inset = collection_view_layout.sectionInset.left + collection_view_layout.sectionInset.right + 10;
-    CGFloat item_insets = collection_view_layout.minimumLineSpacing * (_axis_item_count - 1);
-    CGFloat item_width = (collection_view.bounds.size.width - width_inset - item_insets) / _axis_item_count;
-    return CGSizeMake(item_width, item_width * (19. / 9));
+    CGFloat width_inset = collection_view_layout.sectionInset.left + collection_view_layout.sectionInset.right;
+    CGFloat item_insets = collection_view_layout.minimumInteritemSpacing * (_axis_item_count - 1);
+    CGFloat item_width = floor((collection_view.bounds.size.width - width_inset - item_insets) / _axis_item_count);
+    return CGSizeMake(item_width, item_width * 1.5 + 66);
 }
 
 -(UIContextMenuConfiguration *)collectionView:(UICollectionView *)collection_view contextMenuConfigurationForItemAtIndexPath:(NSIndexPath *)index_path point:(CGPoint)point {

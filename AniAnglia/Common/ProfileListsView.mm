@@ -118,15 +118,15 @@
 +(UIColor*)getColorForListStatus:(anixart::Profile::ListStatus)list_status {
     switch (list_status) {
         case anixart::Profile::ListStatus::Watching:
-            return [UIColor systemIndigoColor];
+            return [UIColor colorWithRed:0xf0/255.0 green:0x4e/255.0 blue:0x5c/255.0 alpha:1.0];
         case anixart::Profile::ListStatus::Plan:
-            return [UIColor systemYellowColor];
+            return [UIColor colorWithRed:0xe6/255.0 green:0xbb/255.0 blue:0x6e/255.0 alpha:1.0];
         case anixart::Profile::ListStatus::Watched:
-            return [UIColor systemGreenColor];
+            return [UIColor colorWithRed:0x8b/255.0 green:0x93/255.0 blue:0xc7/255.0 alpha:1.0];
         case anixart::Profile::ListStatus::HoldOn:
-            return [UIColor systemPurpleColor];
+            return [UIColor colorWithRed:0xa9/255.0 green:0x8b/255.0 blue:0xd6/255.0 alpha:1.0];
         case anixart::Profile::ListStatus::Dropped:
-            return [UIColor systemRedColor];
+            return [UIColor colorWithRed:0x8a/255.0 green:0x8a/255.0 blue:0x8a/255.0 alpha:1.0];
         default:
             return [UIColor clearColor];
     }

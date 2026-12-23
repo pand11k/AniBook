@@ -230,28 +230,54 @@
 -(void)setupLayout {
     self.view.backgroundColor = [AppColorProvider backgroundColor];
     self.tabBar.unselectedItemTintColor = [AppColorProvider textSecondaryColor];
-    self.tabBar.tintColor = [AppColorProvider primaryColor];
-    self.tabBar.backgroundColor = [AppColorProvider foregroundColor1];
-    self.tabBar.barTintColor = [AppColorProvider foregroundColor1];
+    self.tabBar.tintColor = [AppColorProvider secondaryColor];
+    self.tabBar.backgroundColor = [UIColor clearColor];
+    self.tabBar.barTintColor = [UIColor clearColor];
+    self.tabBar.clipsToBounds = NO;
+
+    UIView* capsule = [UIView new];
+    capsule.tag = 0x414E4958;
+    capsule.userInteractionEnabled = NO;
+    capsule.backgroundColor = [AppColorProvider foregroundColor1];
+    capsule.layer.cornerRadius = 22.5;
+    capsule.layer.masksToBounds = YES;
+    [self.tabBar insertSubview:capsule atIndex:0];
 
     UITabBarAppearance* appearance = [UITabBarAppearance new];
-    [appearance configureWithOpaqueBackground];
-    appearance.backgroundColor = [AppColorProvider foregroundColor1];
-    appearance.shadowColor = [UIColor colorWithWhite:1.0 alpha:0.06];
+    [appearance configureWithTransparentBackground];
+    appearance.backgroundColor = [UIColor clearColor];
+    appearance.shadowColor = [UIColor clearColor];
     UITabBarItemAppearance* item_appearance = appearance.stackedLayoutAppearance;
     [item_appearance.normal setIconColor:[AppColorProvider textSecondaryColor]];
     [item_appearance.normal setTitleTextAttributes:@{
         NSForegroundColorAttributeName: [AppColorProvider textSecondaryColor],
         NSFontAttributeName: [UIFont systemFontOfSize:10 weight:UIFontWeightMedium]
     }];
-    [item_appearance.selected setIconColor:[AppColorProvider primaryColor]];
+    [item_appearance.selected setIconColor:[AppColorProvider secondaryColor]];
     [item_appearance.selected setTitleTextAttributes:@{
-        NSForegroundColorAttributeName: [AppColorProvider primaryColor],
-        NSFontAttributeName: [UIFont systemFontOfSize:10 weight:UIFontWeightBold]
+        NSForegroundColorAttributeName: [AppColorProvider secondaryColor],
+        NSFontAttributeName: [UIFont systemFontOfSize:10 weight:UIFontWeightSemibold]
     }];
     self.tabBar.standardAppearance = appearance;
     if (@available(iOS 15.0, *)) {
         self.tabBar.scrollEdgeAppearance = appearance;
+    }
+}
+
+-(void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    UIView* capsule = [self.tabBar viewWithTag:0x414E4958];
+    if (!capsule) return;
+    CGFloat safe_bottom = self.tabBar.safeAreaInsets.bottom;
+    CGFloat content_height = self.tabBar.bounds.size.height - safe_bottom;
+    CGFloat height = MAX(content_height - 4.0, 38.0);
+    capsule.frame = CGRectMake(12.0, 2.0, self.tabBar.bounds.size.width - 24.0, height);
+    capsule.layer.cornerRadius = height / 2.0;
+    [self.tabBar bringSubviewToFront:capsule];
+    for (UIView* subview in self.tabBar.subviews) {
+        if (subview != capsule) {
+            [self.tabBar bringSubviewToFront:subview];
+        }
     }
 }
 

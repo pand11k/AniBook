@@ -16,6 +16,7 @@
 @interface SegmentedPageViewController () <UIPageViewControllerDataSource, UIPageViewControllerDelegate, UIGestureRecognizerDelegate>
 @property(nonatomic, retain) UIScrollView* segments_scroll_view;
 @property(nonatomic, retain) UISegmentedControl* segmented_control;
+@property(nonatomic, retain) UIView* selection_indicator;
 @property(nonatomic, retain) UIPageViewController* page_view_controller;
 @property(nonatomic, retain) UIGestureRecognizer* page_pan_gesture_recognizer;
 @property(nonatomic, retain) NSArray<UIViewController*>* page_view_controllers;
@@ -50,6 +51,10 @@
     [self setup];
     [self setupLayout];
 }
+-(void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    [self updateSelectionIndicatorAnimated:NO];
+}
 
 -(void)setup {
     _segments_scroll_view = [UIScrollView new];
@@ -64,6 +69,11 @@
     _segmented_control.selectedSegmentIndex = 0;
     [_segmented_control addTarget:self action:@selector(onPagesSegmentChanged:) forControlEvents:UIControlEventValueChanged];
     
+    _selection_indicator = [UIView new];
+    _selection_indicator.backgroundColor = [UIColor whiteColor];
+    _selection_indicator.layer.cornerRadius = 1.5;
+    _selection_indicator.userInteractionEnabled = NO;
+    
     _page_view_controller = [[UIPageViewController alloc] initWithTransitionStyle:UIPageViewControllerTransitionStyleScroll navigationOrientation:UIPageViewControllerNavigationOrientationHorizontal options:nil];
     _page_view_controller.dataSource = self;
     _page_view_controller.delegate = self;
@@ -74,6 +84,7 @@
     
     [self.view addSubview:_segments_scroll_view];
     [_segments_scroll_view addSubview:_segmented_control];
+    [_segments_scroll_view addSubview:_selection_indicator];
     [self.view addSubview:_page_view_controller.view];
 
     _segments_scroll_view.translatesAutoresizingMaskIntoConstraints = NO;
@@ -83,7 +94,7 @@
         [_segments_scroll_view.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor],
         [_segments_scroll_view.leadingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor],
         [_segments_scroll_view.widthAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.widthAnchor],
-        [_segments_scroll_view.heightAnchor constraintEqualToConstant:40],
+        [_segments_scroll_view.heightAnchor constraintEqualToConstant:44],
         
         [_segmented_control.topAnchor constraintEqualToAnchor:_segments_scroll_view.topAnchor],
         [_segmented_control.leadingAnchor constraintEqualToAnchor:_segments_scroll_view.leadingAnchor],
@@ -108,21 +119,28 @@
     self.view.backgroundColor = [AppColorProvider backgroundColor];
     _segments_scroll_view.backgroundColor = [AppColorProvider backgroundColor];
     _segments_scroll_view.showsHorizontalScrollIndicator = NO;
-    _segmented_control.backgroundColor = [AppColorProvider foregroundColor1];
-    _segmented_control.selectedSegmentTintColor = [AppColorProvider primaryColor];
+    _segmented_control.backgroundColor = [UIColor clearColor];
+    _segmented_control.selectedSegmentTintColor = [UIColor clearColor];
     _segmented_control.tintColor = [AppColorProvider textColor];
-    _segmented_control.layer.cornerRadius = 18;
-    _segmented_control.clipsToBounds = YES;
+    UIImage* empty_image = [UIImage new];
+    [_segmented_control setBackgroundImage:empty_image forState:UIControlStateNormal barMetrics:UIBarMetricsDefault];
+    [_segmented_control setBackgroundImage:empty_image forState:UIControlStateSelected barMetrics:UIBarMetricsDefault];
+    [_segmented_control setBackgroundImage:empty_image forState:UIControlStateHighlighted barMetrics:UIBarMetricsDefault];
+    [_segmented_control setDividerImage:empty_image forLeftSegmentState:UIControlStateNormal rightSegmentState:UIControlStateNormal barMetrics:UIBarMetricsDefault];
+    [_segmented_control setDividerImage:empty_image forLeftSegmentState:UIControlStateSelected rightSegmentState:UIControlStateNormal barMetrics:UIBarMetricsDefault];
+    [_segmented_control setDividerImage:empty_image forLeftSegmentState:UIControlStateNormal rightSegmentState:UIControlStateSelected barMetrics:UIBarMetricsDefault];
     [_segmented_control setTitleTextAttributes:@{
         NSForegroundColorAttributeName: [AppColorProvider textSecondaryColor],
-        NSFontAttributeName: [UIFont systemFontOfSize:13 weight:UIFontWeightMedium]
+        NSFontAttributeName: [UIFont systemFontOfSize:14.5 weight:UIFontWeightMedium]
     } forState:UIControlStateNormal];
     [_segmented_control setTitleTextAttributes:@{
-        NSForegroundColorAttributeName: [UIColor whiteColor],
-        NSFontAttributeName: [UIFont systemFontOfSize:13 weight:UIFontWeightBold]
+        NSForegroundColorAttributeName: [AppColorProvider textColor],
+        NSFontAttributeName: [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold]
     } forState:UIControlStateSelected];
     _segments_scroll_view.contentInset = UIEdgeInsetsMake(0, 12, 0, 12);
-    _segmented_control.layer.masksToBounds = YES;
+    
+    [_segmented_control layoutIfNeeded];
+    [self updateSelectionIndicatorAnimated:NO];
 }
 
 -(void)setPageViewControllers:(NSArray<UIViewController*>*)page_view_controllers {
@@ -149,7 +167,26 @@
     [_segmented_control setSelectedSegmentIndex:0];
 }
 
+-(void)updateSelectionIndicatorAnimated:(BOOL)animated {
+    if (!_selection_indicator || _segmented_control.numberOfSegments == 0) return;
+    NSInteger count = _segmented_control.numberOfSegments;
+    CGFloat segment_width = _segmented_control.bounds.size.width / count;
+    NSInteger index = MAX(0, MIN(_segmented_control.selectedSegmentIndex, count - 1));
+    CGFloat indicator_width = 40.0;
+    CGRect frame = CGRectMake(_segmented_control.frame.origin.x + segment_width * index + (segment_width - indicator_width) / 2.0,
+                              _segmented_control.frame.origin.y + _segmented_control.bounds.size.height - 3.0,
+                              indicator_width, 3.0);
+    if (animated) {
+        [UIView animateWithDuration:0.2 animations:^{
+            self->_selection_indicator.frame = frame;
+        }];
+    } else {
+        _selection_indicator.frame = frame;
+    }
+}
+
 -(IBAction)onPagesSegmentChanged:(UISegmentedControl*)sender {
+    [self updateSelectionIndicatorAnimated:YES];
     [self goToPageAtIndex:_segmented_control.selectedSegmentIndex];
 }
 
@@ -163,6 +200,7 @@
         return;
     }
     _segmented_control.selectedSegmentIndex = index;
+    [self updateSelectionIndicatorAnimated:YES];
     
     CGFloat segment_width = _segmented_control.frame.size.width / _segmented_control.numberOfSegments;
     CGFloat scroll_view_width = _segments_scroll_view.frame.size.width;

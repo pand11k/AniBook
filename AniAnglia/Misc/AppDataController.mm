@@ -24,7 +24,7 @@
     return @{
         // -- appearance
         app_settings::Appearance::theme: @(static_cast<int>(app_settings::Appearance::Theme::System)),
-        app_settings::Appearance::main_display_style: @(static_cast<int>(app_settings::Appearance::DisplayStyle::Table)),
+        app_settings::Appearance::main_display_style: @(static_cast<int>(app_settings::Appearance::DisplayStyle::Cards)),
         // -- playback
         app_settings::Playback::default_player: @(static_cast<int>(app_settings::Playback::DefaultPlayer::Internal)),
         app_settings::Playback::preffered_quality: @"720",
