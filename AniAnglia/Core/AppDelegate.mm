@@ -9,6 +9,7 @@
 #import "AppDataController.h"
 #import "LibanixartApi.h"
 #import "StringCvt.h"
+#import "AppColor.h"
 
 #import <AVFoundation/AVFoundation.h>
 
@@ -25,7 +26,25 @@
     AVAudioSession* audio_sess = [AVAudioSession sharedInstance];
     [audio_sess setCategory:AVAudioSessionCategoryPlayback error:nil];
     [audio_sess setActive:NO error:nil];
-    
+
+    UINavigationBarAppearance* nav_appearance = [UINavigationBarAppearance new];
+    [nav_appearance configureWithOpaqueBackground];
+    nav_appearance.backgroundColor = [AppColorProvider backgroundColor];
+    nav_appearance.shadowColor = [UIColor clearColor];
+    nav_appearance.titleTextAttributes = @{
+        NSForegroundColorAttributeName: [AppColorProvider textColor],
+        NSFontAttributeName: [UIFont systemFontOfSize:18 weight:UIFontWeightBold]
+    };
+    nav_appearance.largeTitleTextAttributes = @{
+        NSForegroundColorAttributeName: [AppColorProvider textColor],
+        NSFontAttributeName: [UIFont systemFontOfSize:30 weight:UIFontWeightBold]
+    };
+    UINavigationBar* nav_bar = [UINavigationBar appearance];
+    nav_bar.standardAppearance = nav_appearance;
+    nav_bar.scrollEdgeAppearance = nav_appearance;
+    nav_bar.compactAppearance = nav_appearance;
+    nav_bar.tintColor = [AppColorProvider primaryColor];
+
     return YES;
 }
 

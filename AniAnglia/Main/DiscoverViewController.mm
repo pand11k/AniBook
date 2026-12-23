@@ -316,8 +316,8 @@
 }
 
 -(void)setupLayout {
-    self.backgroundColor = [AppColorProvider primaryColor];
-    _image_view.tintColor = [AppColorProvider textColor];
+    self.backgroundColor = [AppColorProvider foregroundColor1];
+    _image_view.tintColor = [AppColorProvider primaryColor];
     _name_label.textColor = [AppColorProvider textColor];
 }
 

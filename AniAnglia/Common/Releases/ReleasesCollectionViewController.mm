@@ -51,19 +51,23 @@
 -(void)setup {
     _image_view = [LoadableImageView new];
     _image_view.clipsToBounds = YES;
-    _image_view.layer.cornerRadius = 8;
+    _image_view.layer.cornerRadius = 16;
     _image_view.contentMode = UIViewContentModeScaleAspectFill;
     
     _title_label = [UILabel new];
     _title_label.numberOfLines = 2;
-    
+    _title_label.font = [UIFont systemFontOfSize:14 weight:UIFontWeightMedium];
+
     _episode_count_label = [UILabel new];
+    _episode_count_label.font = [UIFont systemFontOfSize:13 weight:UIFontWeightRegular];
     
     _rating_badge_label = [UILabel new];
     _rating_badge_label.clipsToBounds = YES;
     _rating_badge_label.textAlignment = NSTextAlignmentCenter;
+    _rating_badge_label.font = [UIFont systemFontOfSize:12 weight:UIFontWeightBold];
+    _rating_badge_label.textColor = [UIColor whiteColor];
     _rating_badge_label.layer.maskedCorners = kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner | kCALayerMinXMaxYCorner;
-    _rating_badge_label.layer.cornerRadius = 20;
+    _rating_badge_label.layer.cornerRadius = 14;
     
     _list_status_label = [UILabel new];
     _list_status_label.textAlignment = NSTextAlignmentCenter;
@@ -88,8 +92,8 @@
         [_rating_badge_label.topAnchor constraintGreaterThanOrEqualToAnchor:_image_view.topAnchor],
         [_rating_badge_label.leadingAnchor constraintGreaterThanOrEqualToAnchor:_image_view.leadingAnchor],
         [_rating_badge_label.trailingAnchor constraintEqualToAnchor:_image_view.trailingAnchor],
-        [_rating_badge_label.widthAnchor constraintEqualToConstant:40],
-        [_rating_badge_label.heightAnchor constraintEqualToConstant:40],
+        [_rating_badge_label.widthAnchor constraintEqualToConstant:30],
+        [_rating_badge_label.heightAnchor constraintEqualToConstant:30],
         [_rating_badge_label.bottomAnchor constraintEqualToAnchor:_image_view.bottomAnchor],
         
         [_title_label.topAnchor constraintEqualToAnchor:_image_view.bottomAnchor constant:5],
@@ -232,6 +236,7 @@
 }
 -(void)setupLayout {
     self.view.backgroundColor = [AppColorProvider backgroundColor];
+    _collection_view.backgroundColor = [AppColorProvider backgroundColor];
 }
 
 -(void)setHeaderView:(UIView*)header_view {

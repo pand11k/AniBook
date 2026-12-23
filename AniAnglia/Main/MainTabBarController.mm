@@ -229,9 +229,30 @@
 
 -(void)setupLayout {
     self.view.backgroundColor = [AppColorProvider backgroundColor];
-    self.tabBar.unselectedItemTintColor = [UIColor systemGrayColor];
+    self.tabBar.unselectedItemTintColor = [AppColorProvider textSecondaryColor];
     self.tabBar.tintColor = [AppColorProvider primaryColor];
-    self.tabBar.backgroundColor = [AppColorProvider backgroundColor];
+    self.tabBar.backgroundColor = [AppColorProvider foregroundColor1];
+    self.tabBar.barTintColor = [AppColorProvider foregroundColor1];
+
+    UITabBarAppearance* appearance = [UITabBarAppearance new];
+    [appearance configureWithOpaqueBackground];
+    appearance.backgroundColor = [AppColorProvider foregroundColor1];
+    appearance.shadowColor = [UIColor colorWithWhite:1.0 alpha:0.06];
+    UITabBarItemAppearance* item_appearance = appearance.stackedLayoutAppearance;
+    [item_appearance.normal setIconColor:[AppColorProvider textSecondaryColor]];
+    [item_appearance.normal setTitleTextAttributes:@{
+        NSForegroundColorAttributeName: [AppColorProvider textSecondaryColor],
+        NSFontAttributeName: [UIFont systemFontOfSize:10 weight:UIFontWeightMedium]
+    }];
+    [item_appearance.selected setIconColor:[AppColorProvider primaryColor]];
+    [item_appearance.selected setTitleTextAttributes:@{
+        NSForegroundColorAttributeName: [AppColorProvider primaryColor],
+        NSFontAttributeName: [UIFont systemFontOfSize:10 weight:UIFontWeightBold]
+    }];
+    self.tabBar.standardAppearance = appearance;
+    if (@available(iOS 15.0, *)) {
+        self.tabBar.scrollEdgeAppearance = appearance;
+    }
 }
 
 -(UIViewController*)inlineViewControllerForSearchViewController:(SearchViewController*)search_view_controller {

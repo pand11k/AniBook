@@ -98,6 +98,9 @@
 -(void)setup {
     [_table_view registerClass:ReleaseTableViewCell.class forCellReuseIdentifier:[ReleaseTableViewCell getIdentifier]];
     _table_view.tableHeaderView = _header_view;
+    _table_view.separatorStyle = UITableViewCellSeparatorStyleNone;
+    _table_view.backgroundColor = [AppColorProvider backgroundColor];
+    _table_view.contentInset = UIEdgeInsetsMake(4, 0, 12, 0);
 //    // enabled navigation bar transparency
 //    _table_view.clipsToBounds = NO;
     
@@ -128,6 +131,7 @@
 -(void)setupLayout {
     self.view.backgroundColor = [AppColorProvider backgroundColor];
     _empty_label.textColor = [AppColorProvider textColor];
+    _table_view.backgroundColor = [AppColorProvider backgroundColor];
 }
 
 -(void)setPages:(anixart::Pageable<anixart::Release>::UPtr)pages {
@@ -174,7 +178,7 @@
     return [_data_provider getItemsCount];
 }
 -(CGFloat)tableView:(UITableView*)table_view heightForRowAtIndexPath:(NSIndexPath*)index_path {
-    return 175;
+    return 178;
 }
 -(UITableViewCell*)tableView:(UITableView*)table_view cellForRowAtIndexPath:(NSIndexPath*)index_path {
     NSInteger index = [index_path item];

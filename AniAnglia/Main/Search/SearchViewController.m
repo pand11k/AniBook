@@ -7,6 +7,7 @@
 
 #import <Foundation/Foundation.h>
 #import "SearchViewController.h"
+#import "AppColor.h"
 
 @interface SearchViewController ()
 @property(nonatomic, retain) UISearchBar* search_bar;
@@ -64,7 +65,21 @@
     [_content_view_controller didMoveToParentViewController:self];
 }
 -(void)setupLayout {
-    
+    _search_bar.searchBarStyle = UISearchBarStyleMinimal;
+    _search_bar.backgroundColor = [UIColor clearColor];
+    _search_bar.backgroundImage = [UIImage new];
+    _search_bar.tintColor = [AppColorProvider primaryColor];
+    UITextField* field = _search_bar.searchTextField;
+    field.backgroundColor = [AppColorProvider foregroundColor1];
+    field.textColor = [AppColorProvider textColor];
+    field.tintColor = [AppColorProvider primaryColor];
+    field.layer.cornerRadius = 14;
+    field.layer.masksToBounds = YES;
+    field.font = [UIFont systemFontOfSize:15 weight:UIFontWeightMedium];
+    NSAttributedString* placeholder = [[NSAttributedString alloc] initWithString:(_search_bar.placeholder ?: @"") attributes:@{
+        NSForegroundColorAttributeName: [AppColorProvider textSecondaryColor]
+    }];
+    field.attributedPlaceholder = placeholder;
 }
 
 -(void)setBarButtonsHidden:(BOOL)hidden {

@@ -838,14 +838,14 @@
     _content_stack_view.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(0, 10, 0, 10);
     
     _release_image_view = [LoadableImageView new];
-    _release_image_view.layer.cornerRadius = 13.0;
+    _release_image_view.layer.cornerRadius = 16.0;
     _release_image_view.layer.masksToBounds = YES;
     _release_image_view.contentMode = UIViewContentModeScaleAspectFill;
 
     _title_label = [UILabel new];
     _title_label.numberOfLines = 0;
 
-    [_title_label setFont:[UIFont boldSystemFontOfSize:22]];
+    [_title_label setFont:[UIFont boldSystemFontOfSize:24]];
     
     _orig_title_label = [UILabel new];
     _orig_title_label.numberOfLines = 0;
@@ -860,17 +860,17 @@
     [_add_list_button setImage:[UIImage systemImageNamed:@"chevron.down"] forState:UIControlStateNormal];
     [_add_list_button setMenu:[self makeAddListButtonMenu]];
     _add_list_button.showsMenuAsPrimaryAction = YES;
-    _add_list_button.layer.cornerRadius = 8.0;
+    _add_list_button.layer.cornerRadius = 12.0;
     _add_list_button.contentEdgeInsets = UIEdgeInsetsMake(0, 6, 0, 6);
     
     _bookmark_button = [UIButton new];
     [_bookmark_button addTarget:self action:@selector(onBookmarkButtonPressed:) forControlEvents:UIControlEventTouchUpInside];
-    _bookmark_button.layer.cornerRadius = 8.0;
+    _bookmark_button.layer.cornerRadius = 12.0;
     _bookmark_button.contentEdgeInsets = UIEdgeInsetsMake(0, 6, 0, 6);
     
     _play_button = [UIButton new];
     [_play_button setTitle:NSLocalizedString(@"app.release.play_button.title", "") forState:UIControlStateNormal];
-    _play_button.layer.cornerRadius = 9.0;
+    _play_button.layer.cornerRadius = 14.0;
     [_play_button addTarget:self action:@selector(onPlayButtonPressed:) forControlEvents:UIControlEventTouchUpInside];
 
     _note_label = [UILabel new];
@@ -1039,12 +1039,15 @@
     _orig_title_label.textColor = [AppColorProvider textSecondaryColor];
     _add_list_button.backgroundColor = [AppColorProvider foregroundColor1];
     _add_list_button.tintColor = [AppColorProvider primaryColor];
+    _add_list_button.titleLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
     [_add_list_button setTitleColor:[AppColorProvider textColor] forState:UIControlStateNormal];
     _bookmark_button.backgroundColor = [AppColorProvider foregroundColor1];
     _bookmark_button.tintColor = [AppColorProvider primaryColor];
+    _bookmark_button.titleLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
     [_bookmark_button setTitleColor:[AppColorProvider textColor] forState:UIControlStateNormal];
     _play_button.backgroundColor = [AppColorProvider primaryColor];
-    [_play_button setTitleColor:[AppColorProvider textColor] forState:UIControlStateNormal];
+    _play_button.titleLabel.font = [UIFont systemFontOfSize:16 weight:UIFontWeightBold];
+    [_play_button setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
     _note_label.textColor = [AppColorProvider textSecondaryColor];
 }
 

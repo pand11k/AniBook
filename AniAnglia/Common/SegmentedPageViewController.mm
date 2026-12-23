@@ -106,6 +106,23 @@
 }
 -(void)setupLayout {
     self.view.backgroundColor = [AppColorProvider backgroundColor];
+    _segments_scroll_view.backgroundColor = [AppColorProvider backgroundColor];
+    _segments_scroll_view.showsHorizontalScrollIndicator = NO;
+    _segmented_control.backgroundColor = [AppColorProvider foregroundColor1];
+    _segmented_control.selectedSegmentTintColor = [AppColorProvider primaryColor];
+    _segmented_control.tintColor = [AppColorProvider textColor];
+    _segmented_control.layer.cornerRadius = 18;
+    _segmented_control.clipsToBounds = YES;
+    [_segmented_control setTitleTextAttributes:@{
+        NSForegroundColorAttributeName: [AppColorProvider textSecondaryColor],
+        NSFontAttributeName: [UIFont systemFontOfSize:13 weight:UIFontWeightMedium]
+    } forState:UIControlStateNormal];
+    [_segmented_control setTitleTextAttributes:@{
+        NSForegroundColorAttributeName: [UIColor whiteColor],
+        NSFontAttributeName: [UIFont systemFontOfSize:13 weight:UIFontWeightBold]
+    } forState:UIControlStateSelected];
+    _segments_scroll_view.contentInset = UIEdgeInsetsMake(0, 12, 0, 12);
+    _segmented_control.layer.masksToBounds = YES;
 }
 
 -(void)setPageViewControllers:(NSArray<UIViewController*>*)page_view_controllers {
