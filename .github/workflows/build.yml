@@ -17,6 +17,7 @@ jobs:
 
       - name: Build project
         run: |
+          set -o pipefail
           xcodebuild -project anibook.xcodeproj \
             -scheme anibook \
             -configuration Release \
@@ -25,7 +26,16 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             ONLY_ACTIVE_ARCH=NO \
-            BUILD_LIBRARY_FOR_DISTRIBUTION=YES
+            BUILD_LIBRARY_FOR_DISTRIBUTION=YES 2>&1 | tee build.log
+
+      - name: Show build errors
+        if: failure()
+        run: |
+          grep -i "error:" build.log | head -40 | while IFS= read -r line; do
+            echo "::error::${line}"
+          done
+          echo "--- tail ---"
+          tail -30 build.log
 
       - name: Locate .app bundle
         id: locate_app
