@@ -1,0 +1,649 @@
+//
+//  AniUIShared.mm
+//  anibook
+//
+//  Shared Anixart-style UI components.
+//
+
+#import "AniUIShared.h"
+#import "AppColor.h"
+#import "StringCvt.h"
+#import "SharedRunningData.h"
+#import "ReleaseViewController.h"
+#import "ProfileListsView.h"
+
+UIColor* AniCoralColor(void) {
+    return [UIColor colorWithRed:0xf0/255.0 green:0x4e/255.0 blue:0x5c/255.0 alpha:1.0];
+}
+UIColor* AniPillColor(void) {
+    return [UIColor colorWithDynamicProvider:^UIColor*(UITraitCollection* trait_collection) {
+        return trait_collection.userInterfaceStyle == UIUserInterfaceStyleDark ?
+            [UIColor colorWithRed:0x4a/255.0 green:0x2c/255.0 blue:0x33/255.0 alpha:1.0] :
+            [UIColor colorWithRed:0xfb/255.0 green:0xdd/255.0 blue:0xe2/255.0 alpha:1.0];
+    }];
+}
+UIColor* AniSurfaceColor(void) {
+    return [UIColor colorWithDynamicProvider:^UIColor*(UITraitCollection* trait_collection) {
+        return trait_collection.userInterfaceStyle == UIUserInterfaceStyleDark ?
+            [UIColor colorWithRed:0x24/255.0 green:0x24/255.0 blue:0x26/255.0 alpha:1.0] :
+            [UIColor colorWithRed:0xf2/255.0 green:0xf2/255.0 blue:0xf5/255.0 alpha:1.0];
+    }];
+}
+UIColor* AniCardColor(void) {
+    return [UIColor colorWithDynamicProvider:^UIColor*(UITraitCollection* trait_collection) {
+        return trait_collection.userInterfaceStyle == UIUserInterfaceStyleDark ?
+            [UIColor colorWithRed:0x1e/255.0 green:0x1e/255.0 blue:0x20/255.0 alpha:1.0] :
+            [UIColor whiteColor];
+    }];
+}
+UIColor* AniTextColor(void) {
+    return [AppColorProvider textColor];
+}
+UIColor* AniSecondaryTextColor(void) {
+    return [AppColorProvider textSecondaryColor];
+}
+UIImage* AniSymbol(NSString* name, CGFloat size, UIImageSymbolWeight weight) {
+    UIImageSymbolConfiguration* configuration = [UIImageSymbolConfiguration configurationWithPointSize:size weight:weight];
+    UIImage* image = [UIImage systemImageNamed:name withConfiguration:configuration];
+    if (!image) {
+        image = [UIImage systemImageNamed:@"circle.fill" withConfiguration:configuration];
+    }
+    return image;
+}
+
+@interface AniTopBarView ()
+@property(nonatomic, retain) UIButton* logo_button;
+@property(nonatomic, retain) UIButton* back_button;
+@property(nonatomic, retain) UIButton* settings_button;
+@property(nonatomic, retain) UIButton* bell_button;
+@property(nonatomic, retain) UIButton* avatar_button;
+@end
+
+@implementation AniTopBarView
+
+-(instancetype)initWithDelegate:(id<AniTopBarViewDelegate>)delegate {
+    self = [super initWithFrame:CGRectZero];
+    _delegate = delegate;
+    [self setup];
+    return self;
+}
+-(void)setup {
+    self.backgroundColor = [UIColor clearColor];
+
+    _logo_button = [UIButton buttonWithType:UIButtonTypeCustom];
+    [_logo_button setImage:[UIImage imageNamed:@"LogoAnixart"] forState:UIControlStateNormal];
+    _logo_button.imageView.contentMode = UIViewContentModeScaleAspectFit;
+    [_logo_button addTarget:self action:@selector(onLogo) forControlEvents:UIControlEventTouchUpInside];
+    [self addSubview:_logo_button];
+
+    _back_button = [UIButton buttonWithType:UIButtonTypeCustom];
+    [_back_button setImage:AniSymbol(@"chevron.left", 20, UIImageSymbolWeightSemibold) forState:UIControlStateNormal];
+    _back_button.tintColor = AniTextColor();
+    _back_button.backgroundColor = [AniSurfaceColor() colorWithAlphaComponent:0.9];
+    _back_button.layer.cornerRadius = 19;
+    _back_button.hidden = YES;
+    [_back_button addTarget:self action:@selector(onBack) forControlEvents:UIControlEventTouchUpInside];
+    [self addSubview:_back_button];
+
+    _settings_button = [UIButton buttonWithType:UIButtonTypeCustom];
+    [_settings_button setImage:AniSymbol(@"gearshape", 23, UIImageSymbolWeightRegular) forState:UIControlStateNormal];
+    _settings_button.tintColor = [UIColor colorWithDynamicProvider:^UIColor*(UITraitCollection* trait_collection) {
+        return trait_collection.userInterfaceStyle == UIUserInterfaceStyleDark ?
+            [UIColor colorWithRed:0xb8/255.0 green:0xb8/255.0 blue:0xb8/255.0 alpha:1.0] :
+            [UIColor colorWithRed:0x55/255.0 green:0x55/255.0 blue:0x58/255.0 alpha:1.0];
+    }];
+    [_settings_button addTarget:self action:@selector(onSettings) forControlEvents:UIControlEventTouchUpInside];
+    [self addSubview:_settings_button];
+
+    _bell_button = [UIButton buttonWithType:UIButtonTypeCustom];
+    [_bell_button setImage:AniSymbol(@"bell", 23, UIImageSymbolWeightRegular) forState:UIControlStateNormal];
+    _bell_button.tintColor = _settings_button.tintColor;
+    [_bell_button addTarget:self action:@selector(onNotifications) forControlEvents:UIControlEventTouchUpInside];
+    [self addSubview:_bell_button];
+
+    _avatar_button = [UIButton buttonWithType:UIButtonTypeCustom];
+    _avatar_button.backgroundColor = AniSurfaceColor();
+    _avatar_button.layer.cornerRadius = 20;
+    _avatar_button.clipsToBounds = YES;
+    [_avatar_button addTarget:self action:@selector(onAvatar) forControlEvents:UIControlEventTouchUpInside];
+    [self addSubview:_avatar_button];
+
+    _avatar_view = [LoadableImageView new];
+    _avatar_view.userInteractionEnabled = NO;
+    _avatar_view.contentMode = UIViewContentModeScaleAspectFill;
+    _avatar_view.clipsToBounds = YES;
+    _avatar_view.layer.cornerRadius = 20;
+    _avatar_view.backgroundColor = AniSurfaceColor();
+    [_avatar_button addSubview:_avatar_view];
+
+    [self reloadAvatar];
+}
+-(void)layoutSubviews {
+    [super layoutSubviews];
+    CGFloat width = self.bounds.size.width;
+    CGFloat height = self.bounds.size.height;
+    _logo_button.frame = CGRectMake(16, (height - 42) / 2.0, 42, 42);
+    _back_button.frame = CGRectMake(14, (height - 38) / 2.0, 38, 38);
+    _avatar_button.frame = CGRectMake(width - 16 - 40, (height - 40) / 2.0, 40, 40);
+    _avatar_view.frame = _avatar_button.bounds;
+    _bell_button.frame = CGRectMake(CGRectGetMinX(_avatar_button.frame) - 6 - 34, (height - 34) / 2.0, 34, 34);
+    _settings_button.frame = CGRectMake(CGRectGetMinX(_bell_button.frame) - 2 - 34, (height - 34) / 2.0, 34, 34);
+}
+-(void)setShowsBackButton:(BOOL)shows_back_button {
+    _showsBackButton = shows_back_button;
+    _back_button.hidden = !shows_back_button;
+    _logo_button.hidden = shows_back_button;
+}
+-(void)reloadAvatar {
+    __weak auto weak_self = self;
+    [[SharedRunningData sharedInstance] asyncGetMyProfile:^(anixart::Profile::Ptr profile) {
+        if (!profile) return;
+        NSURL* url = [NSURL URLWithString:TO_NSSTRING(profile->avatar_url)];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (url) {
+                [weak_self.avatar_view tryLoadImageWithURL:url];
+            }
+        });
+    }];
+}
+-(void)onLogo {
+    if ([_delegate respondsToSelector:@selector(aniTopBarDidTapLogo:)]) {
+        [_delegate aniTopBarDidTapLogo:self];
+    }
+}
+-(void)onBack {
+    if ([_delegate respondsToSelector:@selector(aniTopBarDidTapBack:)]) {
+        [_delegate aniTopBarDidTapBack:self];
+    }
+}
+-(void)onSettings {
+    if ([_delegate respondsToSelector:@selector(aniTopBarDidTapSettings:)]) {
+        [_delegate aniTopBarDidTapSettings:self];
+    }
+}
+-(void)onNotifications {
+    if ([_delegate respondsToSelector:@selector(aniTopBarDidTapNotifications:)]) {
+        [_delegate aniTopBarDidTapNotifications:self];
+    }
+}
+-(void)onAvatar {
+    if ([_delegate respondsToSelector:@selector(aniTopBarDidTapAvatar:)]) {
+        [_delegate aniTopBarDidTapAvatar:self];
+    }
+}
+@end
+
+@interface AniChipsView ()
+@property(nonatomic, retain) UIScrollView* scroll_view;
+@property(nonatomic, retain) UIStackView* stack_view;
+@property(nonatomic, retain) NSArray<UIButton*>* buttons;
+@property(nonatomic, retain) NSArray<NSString*>* titles;
+@end
+
+@implementation AniChipsView
+
+-(instancetype)initWithTitles:(NSArray<NSString*>*)titles {
+    self = [super initWithFrame:CGRectZero];
+    _titles = titles;
+    _selectedIndex = 0;
+    [self setup];
+    [self rebuildButtons];
+    return self;
+}
+-(void)setup {
+    self.backgroundColor = [UIColor clearColor];
+    _scroll_view = [UIScrollView new];
+    _scroll_view.showsHorizontalScrollIndicator = NO;
+    _scroll_view.contentInset = UIEdgeInsetsMake(0, 16, 0, 16);
+
+    _stack_view = [UIStackView new];
+    _stack_view.axis = UILayoutConstraintAxisHorizontal;
+    _stack_view.alignment = UIStackViewAlignmentCenter;
+    _stack_view.spacing = 6;
+
+    [self addSubview:_scroll_view];
+    [_scroll_view addSubview:_stack_view];
+
+    _scroll_view.translatesAutoresizingMaskIntoConstraints = NO;
+    _stack_view.translatesAutoresizingMaskIntoConstraints = NO;
+    [NSLayoutConstraint activateConstraints:@[
+        [_scroll_view.topAnchor constraintEqualToAnchor:self.topAnchor],
+        [_scroll_view.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
+        [_scroll_view.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
+        [_scroll_view.bottomAnchor constraintEqualToAnchor:self.bottomAnchor],
+
+        [_stack_view.topAnchor constraintEqualToAnchor:_scroll_view.contentLayoutGuide.topAnchor],
+        [_stack_view.leadingAnchor constraintEqualToAnchor:_scroll_view.contentLayoutGuide.leadingAnchor],
+        [_stack_view.trailingAnchor constraintEqualToAnchor:_scroll_view.contentLayoutGuide.trailingAnchor],
+        [_stack_view.bottomAnchor constraintEqualToAnchor:_scroll_view.contentLayoutGuide.bottomAnchor],
+        [_stack_view.heightAnchor constraintEqualToAnchor:_scroll_view.frameLayoutGuide.heightAnchor]
+    ]];
+}
+-(void)setTitles:(NSArray<NSString*>*)titles {
+    _titles = titles;
+    if (_selectedIndex >= (NSInteger)titles.count) {
+        _selectedIndex = 0;
+    }
+    [self rebuildButtons];
+}
+-(void)rebuildButtons {
+    for (UIView* view in _stack_view.arrangedSubviews) {
+        [_stack_view removeArrangedSubview:view];
+        [view removeFromSuperview];
+    }
+    NSMutableArray<UIButton*>* buttons = [NSMutableArray array];
+    NSInteger index = 0;
+    for (NSString* title in _titles) {
+        UIButton* button = [UIButton buttonWithType:UIButtonTypeCustom];
+        [button setTitle:title forState:UIControlStateNormal];
+        button.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightMedium];
+        button.contentEdgeInsets = UIEdgeInsetsMake(0, 15, 0, 15);
+        button.layer.cornerRadius = 17;
+        button.tag = index;
+        [button addTarget:self action:@selector(onButtonTapped:) forControlEvents:UIControlEventTouchUpInside];
+        [button.heightAnchor constraintEqualToConstant:34].active = YES;
+        [_stack_view addArrangedSubview:button];
+        [buttons addObject:button];
+        index++;
+    }
+    _buttons = buttons;
+    [self updateButtonsAnimated:NO];
+}
+-(void)updateButtonsAnimated:(BOOL)animated {
+    NSInteger index = 0;
+    for (UIButton* button in _buttons) {
+        BOOL selected = index == _selectedIndex;
+        [button setTitleColor:(selected ? AniCoralColor() : AniSecondaryTextColor()) forState:UIControlStateNormal];
+        button.titleLabel.font = [UIFont systemFontOfSize:15 weight:(selected ? UIFontWeightSemibold : UIFontWeightMedium)];
+        button.backgroundColor = selected ? AniPillColor() : [UIColor clearColor];
+        index++;
+    }
+    if (_buttons.count > 0 && _selectedIndex >= 0 && _selectedIndex < (NSInteger)_buttons.count) {
+        [_scroll_view scrollRectToVisible:_buttons[_selectedIndex].frame animated:animated];
+    }
+}
+-(void)setSelectedIndex:(NSInteger)selected_index {
+    [self setSelectedIndex:selected_index animated:NO];
+}
+-(void)setSelectedIndex:(NSInteger)selected_index animated:(BOOL)animated {
+    if (_buttons.count == 0) {
+        _selectedIndex = selected_index;
+        return;
+    }
+    _selectedIndex = MAX(0, MIN(selected_index, (NSInteger)_buttons.count - 1));
+    [self updateButtonsAnimated:animated];
+}
+-(void)onButtonTapped:(UIButton*)sender {
+    NSInteger index = sender.tag;
+    if (index == _selectedIndex) return;
+    _selectedIndex = index;
+    [self updateButtonsAnimated:YES];
+    if (_onSelectionChanged) {
+        _onSelectionChanged(index);
+    }
+}
+@end
+
+@interface AniPosterCell ()
+@property(nonatomic, retain) LoadableImageView* image_view;
+@property(nonatomic, retain) UILabel* status_label;
+@property(nonatomic, retain) UILabel* title_label;
+@property(nonatomic, retain) UILabel* meta_label;
+@property(nonatomic, retain) UIImageView* bookmark_view;
+@end
+
+@implementation AniPosterCell
+
++(NSString*)getIdentifier {
+    return @"AniPosterCell";
+}
+-(instancetype)initWithFrame:(CGRect)frame {
+    self = [super initWithFrame:frame];
+    [self setup];
+    return self;
+}
+-(void)setup {
+    _image_view = [LoadableImageView new];
+    _image_view.clipsToBounds = YES;
+    _image_view.layer.cornerRadius = 14;
+    _image_view.contentMode = UIViewContentModeScaleAspectFill;
+    _image_view.backgroundColor = AniSurfaceColor();
+
+    _status_label = [UILabel new];
+    _status_label.font = [UIFont systemFontOfSize:13 weight:UIFontWeightMedium];
+    _status_label.textColor = [UIColor whiteColor];
+    _status_label.textAlignment = NSTextAlignmentCenter;
+    _status_label.clipsToBounds = YES;
+    _status_label.layer.cornerRadius = 12;
+    _status_label.layer.maskedCorners = kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner;
+    _status_label.hidden = YES;
+
+    _title_label = [UILabel new];
+    _title_label.numberOfLines = 2;
+    _title_label.lineBreakMode = NSLineBreakByTruncatingTail;
+    _title_label.font = [UIFont systemFontOfSize:14 weight:UIFontWeightSemibold];
+    _title_label.textColor = AniTextColor();
+
+    _meta_label = [UILabel new];
+    _meta_label.numberOfLines = 1;
+    _meta_label.font = [UIFont systemFontOfSize:12.5 weight:UIFontWeightRegular];
+    _meta_label.textColor = AniSecondaryTextColor();
+
+    _bookmark_view = [UIImageView new];
+    _bookmark_view.image = AniSymbol(@"bookmark.fill", 13, UIImageSymbolWeightSemibold);
+    _bookmark_view.tintColor = [UIColor colorWithRed:0xf2/255.0 green:0xc9/255.0 blue:0x4c/255.0 alpha:1.0];
+    _bookmark_view.hidden = YES;
+
+    [self.contentView addSubview:_image_view];
+    [self.contentView addSubview:_status_label];
+    [self.contentView addSubview:_title_label];
+    [self.contentView addSubview:_meta_label];
+    [self.contentView addSubview:_bookmark_view];
+
+    _image_view.translatesAutoresizingMaskIntoConstraints = NO;
+    _status_label.translatesAutoresizingMaskIntoConstraints = NO;
+    _title_label.translatesAutoresizingMaskIntoConstraints = NO;
+    _meta_label.translatesAutoresizingMaskIntoConstraints = NO;
+    _bookmark_view.translatesAutoresizingMaskIntoConstraints = NO;
+    [NSLayoutConstraint activateConstraints:@[
+        [_image_view.topAnchor constraintEqualToAnchor:self.contentView.topAnchor],
+        [_image_view.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor],
+        [_image_view.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor],
+        [_image_view.heightAnchor constraintEqualToAnchor:_image_view.widthAnchor multiplier:1.42],
+
+        [_status_label.leadingAnchor constraintEqualToAnchor:_image_view.leadingAnchor],
+        [_status_label.trailingAnchor constraintEqualToAnchor:_image_view.trailingAnchor],
+        [_status_label.bottomAnchor constraintEqualToAnchor:_image_view.bottomAnchor],
+        [_status_label.heightAnchor constraintEqualToConstant:24],
+
+        [_title_label.topAnchor constraintEqualToAnchor:_image_view.bottomAnchor constant:6],
+        [_title_label.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor],
+        [_title_label.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor],
+
+        [_meta_label.topAnchor constraintEqualToAnchor:_title_label.bottomAnchor constant:2],
+        [_meta_label.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor],
+        [_meta_label.trailingAnchor constraintLessThanOrEqualToAnchor:_bookmark_view.leadingAnchor constant:-4],
+
+        [_bookmark_view.centerYAnchor constraintEqualToAnchor:_meta_label.centerYAnchor],
+        [_bookmark_view.leadingAnchor constraintGreaterThanOrEqualToAnchor:_meta_label.trailingAnchor constant:4],
+        [_bookmark_view.trailingAnchor constraintLessThanOrEqualToAnchor:self.contentView.trailingAnchor],
+        [_bookmark_view.widthAnchor constraintEqualToConstant:12],
+        [_bookmark_view.heightAnchor constraintEqualToConstant:15]
+    ]];
+}
+-(UIColor*)colorForStatus:(anixart::Profile::ListStatus)status {
+    switch (status) {
+        case anixart::Profile::ListStatus::Watching:
+            return [UIColor colorWithRed:0x2f/255.0 green:0x8f/255.0 blue:0x4e/255.0 alpha:0.96];
+        case anixart::Profile::ListStatus::Plan:
+            return [UIColor colorWithRed:0x8e/255.0 green:0x6f/255.0 blue:0xd8/255.0 alpha:0.96];
+        case anixart::Profile::ListStatus::Watched:
+            return [UIColor colorWithRed:0x3f/255.0 green:0x5b/255.0 blue:0xd6/255.0 alpha:0.96];
+        case anixart::Profile::ListStatus::HoldOn:
+            return [UIColor colorWithRed:0xe6/255.0 green:0xa8/255.0 blue:0x30/255.0 alpha:0.96];
+        case anixart::Profile::ListStatus::Dropped:
+            return [UIColor colorWithRed:0xe0/255.0 green:0x52/255.0 blue:0x52/255.0 alpha:0.96];
+        default:
+            return [[UIColor blackColor] colorWithAlphaComponent:0.6];
+    }
+}
+-(void)setImageUrl:(NSURL*)image_url
+             title:(NSString*)title
+              meta:(NSString*)meta
+            status:(anixart::Profile::ListStatus)status
+        showStatus:(BOOL)show_status
+      showFavorite:(BOOL)show_favorite {
+    if (image_url) {
+        [_image_view tryLoadImageWithURL:image_url];
+    }
+    _title_label.text = title;
+    _meta_label.text = meta;
+    if (show_status && status != anixart::Profile::ListStatus::NotWatching) {
+        _status_label.hidden = NO;
+        _status_label.text = [[ProfileListsView getListStatusName:status] lowercaseString];
+        _status_label.backgroundColor = [self colorForStatus:status];
+    } else {
+        _status_label.hidden = YES;
+    }
+    _bookmark_view.hidden = !show_favorite;
+}
+@end
+
+@interface AniReleasesGridViewController () <UICollectionViewDataSource, UICollectionViewDelegate, UICollectionViewDelegateFlowLayout, UICollectionViewDataSourcePrefetching, PageableDataProviderDelegate>
+@property(nonatomic, retain) UICollectionView* collection_view;
+@property(nonatomic, retain) LoadableView* loadable_view;
+@property(nonatomic, retain) UILabel* empty_label;
+@property(nonatomic) BOOL started_loading;
+@end
+
+@implementation AniReleasesGridViewController
+
+-(instancetype)initWithAxis:(UICollectionViewScrollDirection)axis columns:(NSInteger)columns {
+    self = [super initWithNibName:nil bundle:nil];
+    _axis = axis;
+    _columns = MAX(1, columns);
+    _scrollEnabled = YES;
+    return self;
+}
+-(instancetype)initWithAxis:(UICollectionViewScrollDirection)axis itemWidth:(CGFloat)width itemHeight:(CGFloat)height {
+    self = [self initWithAxis:axis columns:1];
+    _fixed_item_width = width;
+    _fixed_item_height = height;
+    return self;
+}
+-(void)viewDidLoad {
+    [super viewDidLoad];
+    self.view.backgroundColor = [UIColor clearColor];
+
+    UICollectionViewFlowLayout* layout = [UICollectionViewFlowLayout new];
+    layout.scrollDirection = _axis;
+    if (_axis == UICollectionViewScrollDirectionHorizontal) {
+        layout.sectionInset = UIEdgeInsetsMake(0, 16, 0, 16);
+        layout.minimumLineSpacing = 10;
+        layout.minimumInteritemSpacing = 10;
+    } else {
+        layout.sectionInset = UIEdgeInsetsMake(6, 16, 16, 16);
+        layout.minimumLineSpacing = 16;
+        layout.minimumInteritemSpacing = 10;
+    }
+
+    _collection_view = [[UICollectionView alloc] initWithFrame:CGRectZero collectionViewLayout:layout];
+    [_collection_view registerClass:AniPosterCell.class forCellWithReuseIdentifier:[AniPosterCell getIdentifier]];
+    _collection_view.dataSource = self;
+    _collection_view.delegate = self;
+    _collection_view.prefetchDataSource = self;
+    _collection_view.backgroundColor = [UIColor clearColor];
+    _collection_view.alwaysBounceVertical = (_axis == UICollectionViewScrollDirectionVertical);
+    _collection_view.alwaysBounceHorizontal = (_axis == UICollectionViewScrollDirectionHorizontal);
+    _collection_view.scrollEnabled = _scrollEnabled;
+    _collection_view.showsHorizontalScrollIndicator = NO;
+    _collection_view.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
+
+    _loadable_view = [LoadableView new];
+    _loadable_view.hidden = YES;
+
+    _empty_label = [UILabel new];
+    _empty_label.text = NSLocalizedString(@"app.common.load_empty", "");
+    _empty_label.font = [UIFont systemFontOfSize:15 weight:UIFontWeightRegular];
+    _empty_label.textColor = AniSecondaryTextColor();
+    _empty_label.textAlignment = NSTextAlignmentCenter;
+    _empty_label.hidden = YES;
+
+    [self.view addSubview:_collection_view];
+    [self.view addSubview:_loadable_view];
+    [self.view addSubview:_empty_label];
+
+    _collection_view.translatesAutoresizingMaskIntoConstraints = NO;
+    _loadable_view.translatesAutoresizingMaskIntoConstraints = NO;
+    _empty_label.translatesAutoresizingMaskIntoConstraints = NO;
+    [NSLayoutConstraint activateConstraints:@[
+        [_collection_view.topAnchor constraintEqualToAnchor:self.view.topAnchor],
+        [_collection_view.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [_collection_view.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [_collection_view.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
+
+        [_loadable_view.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
+        [_loadable_view.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor],
+
+        [_empty_label.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
+        [_empty_label.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor],
+        [_empty_label.leadingAnchor constraintGreaterThanOrEqualToAnchor:self.view.leadingAnchor constant:20],
+        [_empty_label.trailingAnchor constraintLessThanOrEqualToAnchor:self.view.trailingAnchor constant:-20]
+    ]];
+    [self updateContentInset];
+
+    if (_data_provider) {
+        [self beginLoading];
+    }
+}
+-(void)updateContentInset {
+    if (!_collection_view) return;
+    if (_axis == UICollectionViewScrollDirectionVertical) {
+        _collection_view.contentInset = UIEdgeInsetsMake(0, 0, _additional_bottom_inset, 0);
+    }
+}
+-(void)setAdditionalBottomInset:(CGFloat)additional_bottom_inset {
+    _additional_bottom_inset = additional_bottom_inset;
+    [self updateContentInset];
+}
+-(void)beginLoading {
+    if (_started_loading) return;
+    _started_loading = YES;
+    if (!self.isViewLoaded) return;
+    _loadable_view.hidden = NO;
+    [_loadable_view startLoading];
+    [_data_provider loadCurrentPageIfNeeded];
+}
+-(void)setDataProvider:(ReleasesPageableDataProvider*)data_provider {
+    _data_provider.delegate = nil;
+    _data_provider = data_provider;
+    _data_provider.delegate = self;
+    _started_loading = NO;
+    if (self.isViewLoaded) {
+        [_collection_view reloadData];
+        _empty_label.hidden = YES;
+        _loadable_view.hidden = NO;
+        [self beginLoading];
+    }
+    if (_onCountChanged) {
+        _onCountChanged([self itemsCount]);
+    }
+}
+-(void)setPages:(anixart::Pageable<anixart::Release>::UPtr)pages {
+    ReleasesPageableDataProvider* provider = [[ReleasesPageableDataProvider alloc] initWithPages:std::move(pages)];
+    [self setDataProvider:provider];
+}
+-(void)reload {
+    [_data_provider reload];
+    if (self.isViewLoaded) {
+        _empty_label.hidden = YES;
+        [_loadable_view startLoading];
+    }
+}
+-(anixart::Release::Ptr)releaseAtIndex:(NSInteger)index {
+    if (!_data_provider) return nullptr;
+    if (index < 0 || index >= (NSInteger)[_data_provider getItemsCount]) return nullptr;
+    return [_data_provider getReleaseAtIndex:index];
+}
+-(NSUInteger)itemsCount {
+    return _data_provider ? [_data_provider getItemsCount] : 0;
+}
+-(NSString*)metaForRelease:(anixart::Release::Ptr)release {
+    int ep_total = release->episodes_total != 0 ? release->episodes_total : release->episodes_released;
+    if (release->status == anixart::Release::Status::Upcoming && release->grade <= 0.0) {
+        NSString* season = [[ReleasesPageableDataProvider getSeasonNameFor:release->season] lowercaseString];
+        NSString* year = TO_NSSTRING(release->year);
+        if (year.length == 0) {
+            year = @"2026";
+        }
+        return [NSString stringWithFormat:@"%@ %@ г.", season, year];
+    }
+    if (release->grade > 0.0) {
+        return [NSString stringWithFormat:@"%d эп \u2022 %.1f", ep_total, round(release->grade * 10.0) / 10.0];
+    }
+    return [NSString stringWithFormat:@"%d эп", ep_total];
+}
+-(NSInteger)numberOfSectionsInCollectionView:(UICollectionView*)collection_view {
+    return 1;
+}
+-(NSInteger)collectionView:(UICollectionView*)collection_view numberOfItemsInSection:(NSInteger)section {
+    return [self itemsCount];
+}
+-(UICollectionViewCell*)collectionView:(UICollectionView*)collection_view cellForItemAtIndexPath:(NSIndexPath*)index_path {
+    AniPosterCell* cell = [collection_view dequeueReusableCellWithReuseIdentifier:[AniPosterCell getIdentifier] forIndexPath:index_path];
+    anixart::Release::Ptr release = [_data_provider getReleaseAtIndex:index_path.row];
+    if (!release) {
+        return cell;
+    }
+    NSURL* image_url = [NSURL URLWithString:TO_NSSTRING(release->image_url)];
+    [cell setImageUrl:image_url
+                title:TO_NSSTRING(release->title_ru)
+                 meta:[self metaForRelease:release]
+               status:release->profile_list_status
+           showStatus:_show_status_badge
+         showFavorite:_show_favorite_icon];
+    return cell;
+}
+-(CGSize)collectionView:(UICollectionView*)collection_view layout:(UICollectionViewLayout*)collection_view_layout sizeForItemAtIndexPath:(NSIndexPath*)index_path {
+    if (_axis == UICollectionViewScrollDirectionHorizontal) {
+        CGFloat w = _fixed_item_width > 0 ? _fixed_item_width : 132.0;
+        CGFloat h = _fixed_item_height > 0 ? _fixed_item_height : (ceil(w * 1.42) + 62.0);
+        return CGSizeMake(w, h);
+    }
+    UICollectionViewFlowLayout* flow = (UICollectionViewFlowLayout*)collection_view_layout;
+    CGFloat width = collection_view.bounds.size.width;
+    if (width <= 0) {
+        width = UIScreen.mainScreen.bounds.size.width;
+    }
+    CGFloat insets = flow.sectionInset.left + flow.sectionInset.right;
+    CGFloat spacing = flow.minimumInteritemSpacing * MAX(_columns - 1, 0);
+    CGFloat item_width = floor((width - insets - spacing) / MAX(_columns, 1));
+    if (item_width <= 0) item_width = 100.0;
+    return CGSizeMake(item_width, ceil(item_width * 1.42) + 62.0);
+}
+-(void)collectionView:(UICollectionView*)collection_view prefetchItemsAtIndexPaths:(NSArray<NSIndexPath*>*)index_paths {
+    if (!_data_provider || [_data_provider isEnd]) return;
+    NSUInteger count = [self itemsCount];
+    for (NSIndexPath* index_path in index_paths) {
+        if (index_path.row >= (NSInteger)count - 1) {
+            [_data_provider loadNextPage];
+            return;
+        }
+    }
+}
+-(void)collectionView:(UICollectionView*)collection_view didSelectItemAtIndexPath:(NSIndexPath*)index_path {
+    anixart::Release::Ptr release = [self releaseAtIndex:index_path.row];
+    if (!release) return;
+    if (_onSelection) {
+        _onSelection(release);
+        return;
+    }
+    [self.navigationController pushViewController:[[ReleaseViewController alloc] initWithReleaseID:release->id] animated:YES];
+}
+-(void)didUpdateDataForPageableDataProvider:(PageableDataProvider*)pageable_data_provider {
+    [self onDataUpdated:NO];
+}
+-(void)pageableDataProvider:(PageableDataProvider*)pageable_data_provider didLoadPageAtIndex:(NSInteger)page_index {
+    [self onDataUpdated:YES];
+}
+-(void)pageableDataProvider:(PageableDataProvider*)pageable_data_provider didFailPageAtIndex:(NSInteger)page_index {
+    if (self.isViewLoaded) {
+        [_loadable_view endLoading];
+    }
+}
+-(void)onDataUpdated:(BOOL)page_loaded {
+    if (!self.isViewLoaded) return;
+    if (page_loaded) {
+        [_loadable_view endLoading];
+    }
+    [_collection_view reloadData];
+    NSUInteger count = [self itemsCount];
+    _empty_label.hidden = (count != 0) || ![_data_provider isEnd];
+    if (count != 0) {
+        _loadable_view.hidden = YES;
+    }
+    if (_onCountChanged) {
+        _onCountChanged(count);
+    }
+}
+@end

@@ -29,6 +29,8 @@
 		EF4C94892C7A252600CEF0BE /* LibanixartApi.mm in Sources */ = {isa = PBXBuildFile; fileRef = EF4C94882C7A252500CEF0BE /* LibanixartApi.mm */; };
 		EF5A3CB32C7F92A300B4F637 /* AppDataController.mm in Sources */ = {isa = PBXBuildFile; fileRef = EF5A3CB22C7F92A300B4F637 /* AppDataController.mm */; };
 		EF5A3CB92C7F9BEC00B4F637 /* MainTabBarController.mm in Sources */ = {isa = PBXBuildFile; fileRef = EF5A3CB82C7F9BEC00B4F637 /* MainTabBarController.mm */; };
+		EFAA00032E00000100000001 /* AniUIShared.mm in Sources */ = {isa = PBXBuildFile; fileRef = EFAA00022E00000100000001 /* AniUIShared.mm */; };
+		EFAA00062E00000100000001 /* FeedViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = EFAA00052E00000100000001 /* FeedViewController.mm */; };
 		EF5A3CCC2C7FA18A00B4F637 /* MainViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = EF5A3CCB2C7FA18A00B4F637 /* MainViewController.mm */; };
 		EF5A3CCE2C7FA19C00B4F637 /* DiscoverViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = EF5A3CCD2C7FA19C00B4F637 /* DiscoverViewController.mm */; };
 		EF5A3CD22C7FA1BA00B4F637 /* ProfileViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = EF5A3CD12C7FA1BA00B4F637 /* ProfileViewController.mm */; };
@@ -140,6 +142,10 @@
 		EF5A3CB22C7F92A300B4F637 /* AppDataController.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = AppDataController.mm; sourceTree = "<group>"; };
 		EF5A3CB42C7F99A200B4F637 /* StringCvt.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = StringCvt.h; sourceTree = "<group>"; };
 		EF5A3CB82C7F9BEC00B4F637 /* MainTabBarController.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MainTabBarController.mm; sourceTree = "<group>"; };
+		EFAA00012E00000100000001 /* AniUIShared.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AniUIShared.h; sourceTree = "<group>"; };
+		EFAA00022E00000100000001 /* AniUIShared.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = AniUIShared.mm; sourceTree = "<group>"; };
+		EFAA00042E00000100000001 /* FeedViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = FeedViewController.h; sourceTree = "<group>"; };
+		EFAA00052E00000100000001 /* FeedViewController.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = FeedViewController.mm; sourceTree = "<group>"; };
 		EF5A3CBA2C7F9C0800B4F637 /* MainTabBarController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MainTabBarController.h; sourceTree = "<group>"; };
 		EF5A3CC72C7FA0F800B4F637 /* MainViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MainViewController.h; sourceTree = "<group>"; };
 		EF5A3CC82C7FA11F00B4F637 /* DiscoverViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = DiscoverViewController.h; sourceTree = "<group>"; };
@@ -1486,6 +1492,10 @@
 				EF5A3CCB2C7FA18A00B4F637 /* MainViewController.mm */,
 				EF5A3CC82C7FA11F00B4F637 /* DiscoverViewController.h */,
 				EF5A3CCD2C7FA19C00B4F637 /* DiscoverViewController.mm */,
+				EFAA00012E00000100000001 /* AniUIShared.h */,
+				EFAA00022E00000100000001 /* AniUIShared.mm */,
+				EFAA00042E00000100000001 /* FeedViewController.h */,
+				EFAA00052E00000100000001 /* FeedViewController.mm */,
 			);
 			path = Main;
 			sourceTree = "<group>";
@@ -3709,6 +3719,8 @@
 				EF1A7F0E2DB5C73600E03494 /* ReleasesPageableDataProvider.mm in Sources */,
 				EFBE9D842DFB4781002B6B49 /* ProfileTableViewCell.mm in Sources */,
 				EF5A3CB92C7F9BEC00B4F637 /* MainTabBarController.mm in Sources */,
+				EFAA00032E00000100000001 /* AniUIShared.mm in Sources */,
+				EFAA00062E00000100000001 /* FeedViewController.mm in Sources */,
 				EF65E3462D82059D00114102 /* ReleasesTableViewController.mm in Sources */,
 				EF928F362DFC722000A5CD85 /* ReleaseRelatedTableViewController.mm in Sources */,
 				EF35689C2DA3124C00086593 /* SettingsViewController.mm in Sources */,

@@ -1,5 +1,5 @@
 //
-//  MainTabBarControllermm.m
+//  MainTabBarController.mm
 //  anibook
 //
 //  Created by Toilettrauma on 28.08.2024.
@@ -9,18 +9,17 @@
 #import "MainTabBarController.h"
 #import "MainViewController.h"
 #import "DiscoverViewController.h"
+#import "FeedViewController.h"
 #import "ProfileListsPageViewController.h"
-#import "ProfileViewController.h"
 #import "AppColor.h"
 #import "SearchViewController.h"
 #import "LibanixartApi.h"
 #import "StringCvt.h"
 #import "AppDataController.h"
-#import "FilterViewController.h"
-#import "ProfileViewController.h"
-#import "SettingsViewController.h"
 #import "ReleasesViewController.h"
+#import "ReleasesHistoryTableViewController.h"
 #import "ProfilesTableViewController.h"
+#import "AniUIShared.h"
 
 @interface ReleasesSearchController : UIViewController <SearchViewControllerDataSource, SearchViewControllerDelegate, ReleasesSearchHistoryTableViewControllerDelegate>
 @property(nonatomic, strong) AppDataController* app_data_controller;
@@ -29,64 +28,38 @@
 @property(nonatomic, retain) ReleasesViewController* view_controller;
 
 -(instancetype)initWithQuery:(NSString*)query;
-
 -(void)setQuery:(NSString*)query;
 @end
 
-@interface ProfilesSearchController : NSObject <SearchViewControllerDataSource, SearchViewControllerDelegate>
-@property(nonatomic, strong) AppDataController* app_data_controller;
-@property(nonatomic, strong) LibanixartApi* api_proxy;
-@property(nonatomic, retain) SearchViewController* search_view_controller;
-@property(nonatomic, retain) ProfilesTableViewController* view_controller;
-
--(instancetype)initWithQuery:(NSString*)query;
-
--(void)setQuery:(NSString*)query;
-@end
+@class AniFloatingTabBar;
 
 @interface MainTabBarController ()
 @property(nonatomic, strong) LibanixartApi* api_proxy;
 @property(nonatomic, strong) AppDataController* app_data_controller;
-@property(nonatomic, retain) SearchViewController* main_search_view_controller;
-@property(nonatomic, retain) SearchViewController* discover_search_view_controller;
-@property(nonatomic, retain) SearchViewController* bookmarks_search_view_controller;
-@property(nonatomic, retain) SearchViewController* profile_search_view_controller;
-@property(nonatomic, retain) UIBarButtonItem* main_filter_bar_button;
-@property(nonatomic, retain) UIBarButtonItem* discover_filter_bar_button;
-@property(nonatomic, weak) UINavigationController* current_history_responder_nav_controller;
-@property(nonatomic, weak) SearchViewController* current_history_responder_search_view_controller;
-
-@property(nonatomic, retain) ReleasesSearchController* main_releases_search_controller;
-@property(nonatomic, retain) ReleasesSearchController* discover_releases_search_controller;
-@property(nonatomic, retain) ProfilesSearchController* profiles_search_controller;
+@property(nonatomic, retain) ReleasesSearchController* search_controller;
+@property(nonatomic, retain) AniFloatingTabBar* floating_tab_bar;
 @end
 
 @implementation ReleasesSearchController
 
 -(instancetype)initWithQuery:(NSString*)query {
     self = [super init];
-    
     _app_data_controller = [AppDataController sharedInstance];
     _api_proxy = [LibanixartApi sharedInstance];
     [self setQuery:query];
-    
     return self;
 }
-
 -(void)setQuery:(NSString *)query {
     anixart::requests::SearchRequest request;
     request.query = TO_STDSTRING(query);
     anixart::ReleaseSearchPages::UPtr pages = _api_proxy.api->search().release_search(request, 0);
-    
     _view_controller = [[ReleasesViewController alloc] initWithPages:std::move(pages)];
-    
     _search_view_controller = [[SearchViewController alloc] initWithContentViewController:_view_controller];
     _search_view_controller.search_bar_placeholder = NSLocalizedString(@"app.release.search.placeholder", "");
     [_search_view_controller setSearchText:query];
     _search_view_controller.data_source = self;
     _search_view_controller.delegate = self;
 }
-
 -(UIViewController*)inlineViewControllerForSearchViewController:(SearchViewController*)search_view_controller {
     ReleasesSearchHistoryTableViewController* view_controller = [ReleasesSearchHistoryTableViewController new];
     view_controller.delegate = self;
@@ -97,334 +70,289 @@
     anixart::requests::SearchRequest request;
     request.query = TO_STDSTRING(query);
     anixart::ReleaseSearchPages::UPtr pages = _api_proxy.api->search().release_search(request, 0);
-        
     [_view_controller setPages:std::move(pages)];
 }
 -(void)releasesSearchHistoryTableViewController:(ReleasesHistoryTableViewController*)history_table_view_controller didSelectHistoryItem:(NSString*)item_name {
     [_search_view_controller setSearchText:item_name];
     [_search_view_controller endSearching];
-    
     anixart::requests::SearchRequest request;
     request.query = TO_STDSTRING(item_name);
     anixart::ReleaseSearchPages::UPtr pages = _api_proxy.api->search().release_search(request, 0);
-    
     [_view_controller setPages:std::move(pages)];
 }
-
 @end
 
-@implementation ProfilesSearchController
+#pragma mark - Floating Tab Bar
 
--(instancetype)initWithQuery:(NSString*)query {
-    self = [super init];
-    
-    _app_data_controller = [AppDataController sharedInstance];
-    _api_proxy = [LibanixartApi sharedInstance];
-    [self setQuery:query];
-    
+@interface AniFloatingTabButton : UIControl
+@property(nonatomic, copy) NSString* title_text;
+@property(nonatomic, retain) UIImageView* icon_view;
+@property(nonatomic, retain) UILabel* title_label;
+@property(nonatomic, retain) UIView* pill_view;
+@property(nonatomic) BOOL selected_state;
+-(instancetype)initWithTitle:(NSString*)title symbol:(NSString*)symbol;
+@end
+
+@implementation AniFloatingTabButton
+-(instancetype)initWithTitle:(NSString*)title symbol:(NSString*)symbol {
+    self = [super initWithFrame:CGRectZero];
+    _title_text = title;
+    _pill_view = [UIView new];
+    _pill_view.userInteractionEnabled = NO;
+    _pill_view.layer.cornerRadius = 21;
+    [self addSubview:_pill_view];
+
+    _icon_view = [UIImageView new];
+    _icon_view.image = AniSymbol(symbol, 20, UIImageSymbolWeightSemibold);
+    _icon_view.contentMode = UIViewContentModeScaleAspectFit;
+    _icon_view.userInteractionEnabled = NO;
+    [self addSubview:_icon_view];
+
+    _title_label = [UILabel new];
+    _title_label.text = title;
+    _title_label.font = [UIFont systemFontOfSize:14 weight:UIFontWeightSemibold];
+    _title_label.userInteractionEnabled = NO;
+    [self addSubview:_title_label];
     return self;
 }
-
--(void)setQuery:(NSString *)query {
-    anixart::requests::SearchRequest request;
-    request.query = TO_STDSTRING(query);
-    anixart::ProfileSearchPages::UPtr pages = _api_proxy.api->search().profile_search(request, 0);
-    
-    _view_controller = [[ProfilesTableViewController alloc] initWithTableView:[UITableView new] pages:std::move(pages)];
-    
-    _search_view_controller = [[SearchViewController alloc] initWithContentViewController:_view_controller];
-    _search_view_controller.search_bar_placeholder = NSLocalizedString(@"app.profile.search.placeholder", "");
-    [_search_view_controller setSearchText:query];
-    _search_view_controller.data_source = self;
-    _search_view_controller.delegate = self;
+-(void)setSelected_state:(BOOL)selected_state {
+    _selected_state = selected_state;
+    _pill_view.hidden = !selected_state;
+    _title_label.hidden = !selected_state;
+    _pill_view.backgroundColor = AniPillColor();
+    _icon_view.tintColor = selected_state ? AniCoralColor() : AniSecondaryTextColor();
+    _title_label.textColor = AniCoralColor();
+    [self setNeedsLayout];
 }
-
--(UIViewController*)inlineViewControllerForSearchViewController:(SearchViewController*)search_view_controller {
-    return nil;
+-(void)layoutSubviews {
+    [super layoutSubviews];
+    CGFloat h = self.bounds.size.height;
+    CGFloat w = self.bounds.size.width;
+    _pill_view.frame = CGRectMake(0, 0, w, h);
+    if (_selected_state) {
+        _icon_view.frame = CGRectMake(13, (h - 20) / 2.0, 20, 20);
+        CGFloat title_x = 13 + 20 + 5;
+        _title_label.frame = CGRectMake(title_x, 0, MAX(w - title_x - 8, 0), h);
+    } else {
+        _icon_view.frame = CGRectMake((w - 22) / 2.0, (h - 22) / 2.0, 22, 22);
+        _title_label.frame = CGRectZero;
+    }
 }
--(void)searchViewController:(SearchViewController*)search_view_controller didSearchWithQuery:(NSString*)query {
-    anixart::requests::SearchRequest request;
-    request.query = TO_STDSTRING(query);
+@end
 
-    [_view_controller setPages:_api_proxy.api->search().profile_search(request, 0)];
+@interface AniFloatingTabBar : UIView
+@property(nonatomic, retain) UIView* capsule_view;
+@property(nonatomic, retain) UIButton* search_button;
+@property(nonatomic, retain) NSArray<AniFloatingTabButton*>* buttons;
+@property(nonatomic) NSInteger selected_index;
+@property(nonatomic) BOOL search_hidden;
+@property(nonatomic, copy) void(^onSelect)(NSInteger index);
+@property(nonatomic, copy) void(^onSearch)(void);
+-(void)setSelectedIndex:(NSInteger)index animated:(BOOL)animated;
+@end
+
+@implementation AniFloatingTabBar
+
+-(instancetype)initWithFrame:(CGRect)frame {
+    self = [super initWithFrame:frame];
+    self.backgroundColor = [UIColor clearColor];
+
+    _capsule_view = [UIView new];
+    _capsule_view.backgroundColor = AniCardColor();
+    _capsule_view.layer.shadowColor = [UIColor blackColor].CGColor;
+    _capsule_view.layer.shadowOpacity = 0.14;
+    _capsule_view.layer.shadowRadius = 16;
+    _capsule_view.layer.shadowOffset = CGSizeMake(0, 6);
+    [self addSubview:_capsule_view];
+
+    _search_button = [UIButton buttonWithType:UIButtonTypeCustom];
+    [_search_button setImage:AniSymbol(@"magnifyingglass", 21, UIImageSymbolWeightSemibold) forState:UIControlStateNormal];
+    _search_button.tintColor = AniCoralColor();
+    _search_button.backgroundColor = AniCardColor();
+    _search_button.layer.cornerRadius = 28;
+    _search_button.layer.shadowColor = [UIColor blackColor].CGColor;
+    _search_button.layer.shadowOpacity = 0.14;
+    _search_button.layer.shadowRadius = 16;
+    _search_button.layer.shadowOffset = CGSizeMake(0, 6);
+    [_search_button addTarget:self action:@selector(onSearchTapped) forControlEvents:UIControlEventTouchUpInside];
+    [self addSubview:_search_button];
+
+    NSArray<NSArray<NSString*>*>* items = @[
+        @[NSLocalizedString(@"app.main_tab_bar.main_tab.title", ""), @"house.fill"],
+        @[NSLocalizedString(@"app.main_tab_bar.discover_tab.title", ""), @"safari.fill"],
+        @[NSLocalizedString(@"app.main_tab_bar.bookmarks_tab.title", ""), @"bookmark.fill"],
+        @[NSLocalizedString(@"app.main_tab_bar.feed_tab.title", ""), @"rectangle.stack.fill"]
+    ];
+    NSMutableArray<AniFloatingTabButton*>* buttons = [NSMutableArray array];
+    NSInteger index = 0;
+    for (NSArray<NSString*>* item in items) {
+        AniFloatingTabButton* button = [[AniFloatingTabButton alloc] initWithTitle:item[0] symbol:item[1]];
+        button.tag = index;
+        [button addTarget:self action:@selector(onButtonTapped:) forControlEvents:UIControlEventTouchUpInside];
+        [_capsule_view addSubview:button];
+        [buttons addObject:button];
+        index++;
+    }
+    _buttons = buttons;
+    _selected_index = 0;
+    [self updateButtonStates];
+    return self;
 }
+-(void)updateButtonStates {
+    for (AniFloatingTabButton* button in _buttons) {
+        button.selected_state = (button.tag == _selected_index);
+    }
+}
+-(void)setSelectedIndex:(NSInteger)index animated:(BOOL)animated {
+    _selected_index = index;
+    _search_hidden = (index == 3);
+    _search_button.hidden = _search_hidden;
+    [self updateButtonStates];
+    if (animated) {
+        [UIView animateWithDuration:0.25 animations:^{
+            [self setNeedsLayout];
+            [self layoutIfNeeded];
+        }];
+    } else {
+        [self setNeedsLayout];
+    }
+}
+-(void)layoutSubviews {
+    [super layoutSubviews];
+    CGFloat w = self.bounds.size.width;
+    CGFloat h = self.bounds.size.height;
+    CGFloat search_size = 56.0;
+    CGFloat search_x = w - 16.0 - search_size;
+    _search_button.frame = CGRectMake(search_x, (h - search_size) / 2.0, search_size, search_size);
+    _search_button.layer.cornerRadius = search_size / 2.0;
 
+    CGFloat capsule_x = 16.0;
+    CGFloat capsule_right = _search_hidden ? (w - 16.0) : (search_x - 10.0);
+    CGRect capsule_frame = CGRectMake(capsule_x, 0, MAX(capsule_right - capsule_x, 120.0), h);
+    _capsule_view.frame = capsule_frame;
+    _capsule_view.layer.cornerRadius = h / 2.0;
+
+    if (_buttons.count == 0) return;
+    CGFloat button_height = 42.0;
+    CGFloat spacing = 2.0;
+    NSMutableArray<NSNumber*>* widths = [NSMutableArray array];
+    CGFloat total_width = 0;
+    for (AniFloatingTabButton* button in _buttons) {
+        CGFloat width = 48.0;
+        if (button.tag == _selected_index) {
+            CGFloat title_width = [button.title_text sizeWithAttributes:@{NSFontAttributeName: [UIFont systemFontOfSize:14 weight:UIFontWeightSemibold]}].width;
+            width = MIN(13 + 20 + 5 + ceil(title_width) + 12, 136.0);
+        }
+        [widths addObject:@(width)];
+        total_width += width;
+    }
+    total_width += spacing * MAX((NSInteger)_buttons.count - 1, 0);
+    CGFloat x = capsule_frame.size.width / 2.0 - total_width / 2.0;
+    CGFloat y = (h - button_height) / 2.0;
+    for (NSUInteger i = 0; i < _buttons.count; i++) {
+        CGFloat width = widths[i].doubleValue;
+        _buttons[i].frame = CGRectMake(x, y, width, button_height);
+        x += width + spacing;
+    }
+}
+-(void)onButtonTapped:(AniFloatingTabButton*)sender {
+    NSInteger index = sender.tag;
+    if (index == _selected_index) return;
+    if (_onSelect) _onSelect(index);
+}
+-(void)onSearchTapped {
+    if (_onSearch) _onSearch();
+}
 @end
 
 @implementation MainTabBarController
 
 -(instancetype)init {
     self = [super init];
-    
     _api_proxy = [LibanixartApi sharedInstance];
     _app_data_controller = [AppDataController sharedInstance];
-    
     return self;
 }
 
 -(void)viewDidLoad {
     [super viewDidLoad];
     self.delegate = self;
-    
-    [self setup];
+    self.tabBar.hidden = YES;
+    self.view.backgroundColor = [AppColorProvider backgroundColor];
+
     [self setupTabs];
-    [self setupLayout];
+    [self setupFloatingTabBar];
 }
--(void)setup {
-    _main_filter_bar_button = [[UIBarButtonItem alloc] initWithPrimaryAction:[UIAction actionWithTitle:@"" image:[UIImage systemImageNamed:@"slider.horizontal.3"] identifier:nil handler:^(UIAction* action) {
-        [self onMainFilterBarButtonPressed];
-    }]];
-    _discover_filter_bar_button = [[UIBarButtonItem alloc] initWithPrimaryAction:[UIAction actionWithTitle:@"" image:[UIImage systemImageNamed:@"slider.horizontal.3"] identifier:nil handler:^(UIAction* action) {
-        [self onDiscoverFilterBarButtonPressed];
-    }]];
-}
+
 -(void)setupTabs {
-    _main_search_view_controller = [[SearchViewController alloc] initWithContentViewController:[MainViewController new]];
-    _main_search_view_controller.data_source = self;
-    _main_search_view_controller.delegate = self;
-    _main_search_view_controller.search_bar_placeholder = NSLocalizedString(@"app.release.search.placeholder", "");
-    _main_search_view_controller.right_bar_button = _main_filter_bar_button;
-    
-    _discover_search_view_controller = [[SearchViewController alloc] initWithContentViewController:[DiscoverViewController new]];
-    _discover_search_view_controller.data_source = self;
-    _discover_search_view_controller.delegate = self;
-    _discover_search_view_controller.search_bar_placeholder = NSLocalizedString(@"app.release.search.placeholder", "");
-    _discover_search_view_controller.right_bar_button = _discover_filter_bar_button;
-    
-    _bookmarks_search_view_controller = [[SearchViewController alloc] initWithContentViewController:[[ProfileListsPageViewController alloc] initWithMyProfileID]];
-    _bookmarks_search_view_controller.data_source = self;
-    _bookmarks_search_view_controller.delegate = self;
-    _bookmarks_search_view_controller.search_bar_placeholder = NSLocalizedString(@"app.bookmarks.search_bar.placeholder", "");
-    
-    _profile_search_view_controller = [[SearchViewController alloc] initWithContentViewController:[[ProfileViewController alloc] initWithMyProfile]];
-    _profile_search_view_controller.data_source = self;
-    _profile_search_view_controller.delegate = self;
-    _profile_search_view_controller.search_bar_placeholder = NSLocalizedString(@"app.profile.search.placeholder", "");
-    UIBarButtonItem* settings_button = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"gearshape"] style:UIBarButtonItemStylePlain target:self action:@selector(onSettingsBarButtonPressed:)];
-    settings_button.tintColor = [AppColorProvider textSecondaryColor];
-    _profile_search_view_controller.navigationItem.rightBarButtonItem = settings_button;
-    
-    _main_nav_controller = [[UINavigationController alloc] initWithRootViewController:_main_search_view_controller];
-    _discover_nav_controller = [[UINavigationController alloc] initWithRootViewController:_discover_search_view_controller];
-    _bookmarks_nav_controller = [[UINavigationController alloc] initWithRootViewController:_bookmarks_search_view_controller];
-    _profile_nav_controller = [[UINavigationController alloc] initWithRootViewController:_profile_search_view_controller];
-    
-    _main_nav_controller.tabBarItem.accessibilityLabel = NSLocalizedString(@"app.main_tab_bar.main_tab.title", "");
-    _main_nav_controller.tabBarItem.image = [UIImage systemImageNamed:@"house"];
-    _main_nav_controller.tabBarItem.selectedImage = [UIImage systemImageNamed:@"house.fill"];
-    _discover_nav_controller.tabBarItem.accessibilityLabel = NSLocalizedString(@"app.main_tab_bar.discover_tab.title", "");
-    _discover_nav_controller.tabBarItem.image = [UIImage systemImageNamed:@"safari"];
-    _discover_nav_controller.tabBarItem.selectedImage = [UIImage systemImageNamed:@"safari.fill"];
-    _bookmarks_nav_controller.tabBarItem.accessibilityLabel = NSLocalizedString(@"app.main_tab_bar.bookmarks_tab.title", "");
-    _bookmarks_nav_controller.tabBarItem.image = [UIImage systemImageNamed:@"bookmark"];
-    _bookmarks_nav_controller.tabBarItem.selectedImage = [UIImage systemImageNamed:@"bookmark.fill"];
-    _profile_nav_controller.tabBarItem.accessibilityLabel = NSLocalizedString(@"app.main_tab_bar.profile_tab.title", "");
-    _profile_nav_controller.tabBarItem.image = [UIImage systemImageNamed:@"person"];
-    _profile_nav_controller.tabBarItem.selectedImage = [UIImage systemImageNamed:@"person.fill"];
+    MainViewController* main_controller = [MainViewController new];
+    DiscoverViewController* discover_controller = [DiscoverViewController new];
+    ProfileListsPageViewController* bookmarks_controller = [[ProfileListsPageViewController alloc] initWithMyProfileID];
+    FeedViewController* feed_controller = [FeedViewController new];
+    __weak auto weak_self = self;
+    feed_controller.onSearchTapped = ^{
+        [weak_self openSearch];
+    };
+
+    _main_nav_controller = [[UINavigationController alloc] initWithRootViewController:main_controller];
+    _discover_nav_controller = [[UINavigationController alloc] initWithRootViewController:discover_controller];
+    _bookmarks_nav_controller = [[UINavigationController alloc] initWithRootViewController:bookmarks_controller];
+    _feed_nav_controller = [[UINavigationController alloc] initWithRootViewController:feed_controller];
+
+    UINavigationController* navs[] = {_main_nav_controller, _discover_nav_controller, _bookmarks_nav_controller, _feed_nav_controller};
+    for (int i = 0; i < 4; i++) {
+        navs[i].navigationBarHidden = YES;
+        navs[i].additionalSafeAreaInsets = UIEdgeInsetsMake(0, 0, 70, 0);
+    }
 
     [self setViewControllers:@[
         _main_nav_controller,
         _discover_nav_controller,
         _bookmarks_nav_controller,
-        _profile_nav_controller
+        _feed_nav_controller
     ]];
 }
 
--(void)setupLayout {
-    self.view.backgroundColor = [AppColorProvider backgroundColor];
-    UIColor* selected_color = [UIColor colorWithDynamicProvider:^UIColor*(UITraitCollection* trait_collection) {
-        return trait_collection.userInterfaceStyle == UIUserInterfaceStyleLight ? [UIColor colorWithRed:0xf0/255.0 green:0x4e/255.0 blue:0x6c/255.0 alpha:1.0] : [UIColor colorWithRed:0xe8/255.0 green:0xde/255.0 blue:0xf7/255.0 alpha:1.0];
-    }];
-    self.tabBar.unselectedItemTintColor = [AppColorProvider textSecondaryColor];
-    self.tabBar.tintColor = selected_color;
-    self.tabBar.backgroundColor = [UIColor clearColor];
-    self.tabBar.barTintColor = [UIColor clearColor];
-    self.tabBar.clipsToBounds = NO;
-
-    UIView* capsule = [UIView new];
-    capsule.tag = 0x414E4958;
-    capsule.userInteractionEnabled = NO;
-    capsule.backgroundColor = [AppColorProvider foregroundColor1];
-    capsule.layer.cornerRadius = 22.5;
-    capsule.layer.masksToBounds = YES;
-    [self.tabBar insertSubview:capsule atIndex:0];
-    UIView* indicator = [UIView new];
-    indicator.tag = 0x414E4959;
-    indicator.userInteractionEnabled = NO;
-    indicator.backgroundColor = [UIColor colorWithDynamicProvider:^UIColor*(UITraitCollection* trait_collection) {
-        return trait_collection.userInterfaceStyle == UIUserInterfaceStyleLight ? [UIColor colorWithRed:0xff/255.0 green:0xda/255.0 blue:0xd7/255.0 alpha:1.0] : [UIColor colorWithRed:0x49/255.0 green:0x44/255.0 blue:0x58/255.0 alpha:1.0];
-    }];
-    indicator.layer.cornerRadius = 14;
-    indicator.layer.masksToBounds = YES;
-    [self.tabBar insertSubview:indicator aboveSubview:capsule];
-
-    UITabBarAppearance* appearance = [UITabBarAppearance new];
-    [appearance configureWithTransparentBackground];
-    appearance.backgroundColor = [UIColor clearColor];
-    appearance.shadowColor = [UIColor clearColor];
-    UITabBarItemAppearance* item_appearance = appearance.stackedLayoutAppearance;
-    [item_appearance.normal setIconColor:[AppColorProvider textSecondaryColor]];
-    [item_appearance.normal setTitleTextAttributes:@{
-        NSForegroundColorAttributeName: [AppColorProvider textSecondaryColor],
-        NSFontAttributeName: [UIFont systemFontOfSize:10 weight:UIFontWeightMedium]
-    }];
-    [item_appearance.selected setIconColor:selected_color];
-    [item_appearance.selected setTitleTextAttributes:@{
-        NSForegroundColorAttributeName: selected_color,
-        NSFontAttributeName: [UIFont systemFontOfSize:10 weight:UIFontWeightSemibold]
-    }];
-    self.tabBar.standardAppearance = appearance;
-    if (@available(iOS 15.0, *)) {
-        self.tabBar.scrollEdgeAppearance = appearance;
-    }
+-(void)setupFloatingTabBar {
+    _floating_tab_bar = [[AniFloatingTabBar alloc] initWithFrame:CGRectZero];
+    __weak auto weak_self = self;
+    _floating_tab_bar.onSelect = ^(NSInteger index) {
+        [weak_self selectTabAtIndex:index];
+    };
+    _floating_tab_bar.onSearch = ^{
+        [weak_self openSearch];
+    };
+    [self.view addSubview:_floating_tab_bar];
+    _floating_tab_bar.translatesAutoresizingMaskIntoConstraints = NO;
+    [NSLayoutConstraint activateConstraints:@[
+        [_floating_tab_bar.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [_floating_tab_bar.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [_floating_tab_bar.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor constant:-6],
+        [_floating_tab_bar.heightAnchor constraintEqualToConstant:56]
+    ]];
 }
 
--(void)updateTabBarIndicator {
-    UIView* capsule = [self.tabBar viewWithTag:0x414E4958];
-    UIView* indicator = [self.tabBar viewWithTag:0x414E4959];
-    if (!capsule || !indicator) return;
-    CGFloat safe_bottom = self.tabBar.safeAreaInsets.bottom;
-    CGFloat content_height = self.tabBar.bounds.size.height - safe_bottom;
-    CGFloat height = MAX(content_height - 4.0, 38.0);
-    NSUInteger count = self.viewControllers.count;
-    NSUInteger index = MIN(self.selectedIndex, count > 0 ? count - 1 : 0);
-    CGFloat slot_width = self.tabBar.bounds.size.width / MAX(count, 1);
-    CGFloat pill_width = 54.0;
-    indicator.frame = CGRectMake(slot_width * (index + 0.5) - pill_width / 2.0,
-                                 capsule.frame.origin.y + (height - 28.0) / 2.0,
-                                 pill_width, 28.0);
-}
-
--(void)tabBarController:(UITabBarController*)tab_bar_controller didSelectViewController:(UIViewController*)view_controller {
-    [self.view setNeedsLayout];
-    [self.view layoutIfNeeded];
-    [self updateTabBarIndicator];
-}
-
--(void)setSelectedIndex:(NSUInteger)selected_index {
-    [super setSelectedIndex:selected_index];
-    [self.view setNeedsLayout];
-    [self.view layoutIfNeeded];
-    [self updateTabBarIndicator];
-}
-
--(void)setSelectedViewController:(UIViewController*)selected_view_controller {
-    [super setSelectedViewController:selected_view_controller];
-    [self.view setNeedsLayout];
-    [self.view layoutIfNeeded];
-    [self updateTabBarIndicator];
+-(void)selectTabAtIndex:(NSInteger)index {
+    if (index < 0 || index >= (NSInteger)self.viewControllers.count) return;
+    self.selectedIndex = index;
+    [_floating_tab_bar setSelectedIndex:index animated:YES];
 }
 
 -(void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
-    UIView* capsule = [self.tabBar viewWithTag:0x414E4958];
-    if (!capsule) return;
-    CGFloat safe_bottom = self.tabBar.safeAreaInsets.bottom;
-    CGFloat content_height = self.tabBar.bounds.size.height - safe_bottom;
-    CGFloat height = MAX(content_height - 4.0, 38.0);
-    capsule.frame = CGRectMake(12.0, 2.0, self.tabBar.bounds.size.width - 24.0, height);
-    capsule.layer.cornerRadius = height / 2.0;
-    [self updateTabBarIndicator];
+    self.tabBar.hidden = YES;
+    [self.view bringSubviewToFront:_floating_tab_bar];
 }
 
-
--(UIViewController*)inlineViewControllerForSearchViewController:(SearchViewController*)search_view_controller {
-    if (search_view_controller == _main_search_view_controller) {
-        _current_history_responder_nav_controller = _main_nav_controller;
-        _current_history_responder_search_view_controller = _main_search_view_controller;
-        ReleasesSearchHistoryTableViewController* view_controller = [ReleasesSearchHistoryTableViewController new];
-        view_controller.delegate = self;
-        return view_controller;
+-(void)openSearch {
+    UINavigationController* nav_controller = (UINavigationController*)self.selectedViewController;
+    if (!_search_controller) {
+        _search_controller = [[ReleasesSearchController alloc] initWithQuery:@""];
     }
-    if (search_view_controller == _discover_search_view_controller) {
-        _current_history_responder_nav_controller = _discover_nav_controller;
-        _current_history_responder_search_view_controller = _discover_search_view_controller;
-        ReleasesSearchHistoryTableViewController* view_controller = [ReleasesSearchHistoryTableViewController new];
-        view_controller.delegate = self;
-        return view_controller;
+    if ([nav_controller isKindOfClass:UINavigationController.class]) {
+        if (nav_controller.topViewController == _search_controller.search_view_controller) return;
+        [nav_controller pushViewController:_search_controller.search_view_controller animated:YES];
     }
-    if (search_view_controller == _bookmarks_search_view_controller) {
-        return nil;
-    }
-    if (search_view_controller == _profile_search_view_controller) {
-        return nil;
-    }
-    return nil;
-}
--(void)searchViewController:(SearchViewController*)search_view_controller didSearchWithQuery:(NSString*)query {
-    [search_view_controller setSearchText:@""];
-    if (search_view_controller == _main_search_view_controller) {
-        [_app_data_controller addSearchHistoryItem:query];
-        
-        // TODO: change
-        if (!_main_releases_search_controller) {
-            _main_releases_search_controller = [[ReleasesSearchController alloc] initWithQuery:query];
-        } else {
-            [_main_releases_search_controller setQuery:query];
-        }
-        [search_view_controller.navigationController pushViewController:_main_releases_search_controller.search_view_controller animated:YES];
-        return;
-    }
-    if (search_view_controller == _discover_search_view_controller) {
-        [_app_data_controller addSearchHistoryItem:query];
-        
-        if (!_discover_releases_search_controller) {
-            _discover_releases_search_controller = [[ReleasesSearchController alloc] initWithQuery:query];
-        } else {
-            [_discover_releases_search_controller setQuery:query];
-        }
-        [search_view_controller.navigationController pushViewController:_discover_releases_search_controller.search_view_controller animated:YES];
-        return;
-    }
-    if (search_view_controller == _bookmarks_search_view_controller) {
-        return;
-    }
-    if (search_view_controller == _profile_search_view_controller) {
-        if (!_profiles_search_controller) {
-            _profiles_search_controller = [[ProfilesSearchController alloc] initWithQuery:query];
-        } else {
-            [_profiles_search_controller setQuery:query];
-        }
-        [search_view_controller.navigationController pushViewController:_profiles_search_controller.search_view_controller animated:YES];
-        return;
-    }
-}
--(void)releasesSearchHistoryTableViewController:(ReleasesSearchHistoryTableViewController*)search_history_table_view_controller didSelectHistoryItem:(NSString*)item_name {
-    [_current_history_responder_search_view_controller setSearchText:@""];
-    [_current_history_responder_search_view_controller endSearching];
-    
-    if (_current_history_responder_search_view_controller == _main_search_view_controller) {
-        // TODO: change
-        if (!_main_releases_search_controller) {
-            _main_releases_search_controller = [[ReleasesSearchController alloc] initWithQuery:item_name];
-        } else {
-            [_main_releases_search_controller setQuery:item_name];
-        }
-        [_current_history_responder_search_view_controller.navigationController pushViewController:_main_releases_search_controller.search_view_controller animated:YES];
-        return;
-    }
-    if (_current_history_responder_search_view_controller == _discover_search_view_controller) {
-        // TODO: change
-        if (!_discover_releases_search_controller) {
-            _discover_releases_search_controller = [[ReleasesSearchController alloc] initWithQuery:item_name];
-        } else {
-            [_discover_releases_search_controller setQuery:item_name];
-        }
-        [_current_history_responder_search_view_controller.navigationController pushViewController:_discover_releases_search_controller.search_view_controller animated:YES];
-        return;
-    }
-}
--(void)onMainFilterBarButtonPressed {
-    [_main_search_view_controller endSearching];
-    [_main_nav_controller pushViewController:[FilterViewController new] animated:YES];
-}
--(void)onDiscoverFilterBarButtonPressed {
-    [_discover_search_view_controller endSearching];
-    [_discover_nav_controller pushViewController:[FilterViewController new] animated:YES];
-}
--(IBAction)onSettingsBarButtonPressed:(id)sender {
-    UINavigationController* nav_controller = self.selectedViewController;
-    [nav_controller pushViewController:[SettingsViewController new] animated:YES];
 }
 
 @end

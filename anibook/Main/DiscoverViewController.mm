@@ -2,8 +2,8 @@
 //  DiscoverViewController.m
 //  anibook
 //
-//  Created by Toilettrauma on 28.08.2024.
-//"
+//  Anixart-style overview screen.
+//
 
 #import <Foundation/Foundation.h>
 #import "DiscoverViewController.h"
@@ -11,608 +11,450 @@
 #import "LibanixartApi.h"
 #import "StringCvt.h"
 #import "AppColor.h"
-#import "LoadableView.h"
+#import "AniUIShared.h"
+#import "SettingsViewController.h"
+#import "ProfileViewController.h"
 #import "FilterViewController.h"
-#import "CollectionsCollectionViewController.h"
-#import "ReleasesCollectionViewController.h"
-#import "CommentsTableViewController.h"
-#import "DynamicTableView.h"
-#import "CommentRepliesViewController.h"
-#import "ReleasesTableViewController.h"
-#import "SegmentedPageViewController.h"
-#import "NamedSectionView.h"
 #import "ReleasesPopularPageViewController.h"
+#import "ReleasesViewController.h"
+#import "CollectionsCollectionViewController.h"
 
-@class DiscoverInterestingView;
-@class DiscoverOptionsView;
-
-@protocol DiscoverInterestingViewDelegate <NSObject>
--(void)discoverInterestingView:(DiscoverInterestingView*)interesting_view didSelectInteresting:(anixart::Interesting::Ptr)interesting;
-@end
-
-@protocol DiscoverOptionsViewDelegate
--(void)didPopularPressedForDiscoverOptionsView:(DiscoverOptionsView*)discover_options_view;
--(void)didSchedulePressedForDiscoverOptionsView:(DiscoverOptionsView*)discover_options_view;
--(void)didCollectionsPressedForDiscoverOptionsView:(DiscoverOptionsView*)discover_options_view;
--(void)didRandomPressedForDiscoverOptionsView:(DiscoverOptionsView*)discover_options_view;
-@end
-
-@interface DiscoverInterestingViewCell : UICollectionViewCell
-@property(nonatomic, retain) UILabel* title_label;
-@property(nonatomic, retain) UILabel* description_label;
+@interface AniBannerCell : UICollectionViewCell
 @property(nonatomic, retain) LoadableImageView* image_view;
 @property(nonatomic, retain) CAGradientLayer* gradient_layer;
-
+@property(nonatomic, retain) UILabel* title_label;
+@property(nonatomic, retain) UILabel* description_label;
 +(NSString*)getIdentifier;
--(instancetype)initWithFrame:(CGRect)frame;
-
--(void)setImageUrl:(NSURL*)image_url;
--(void)setTitle:(NSString*)title;
--(void)setDescription:(NSString*)description;
+-(void)setImageUrl:(NSURL*)url title:(NSString*)title description:(NSString*)description;
 @end
 
-@interface DiscoverInterestingView : UIView <UICollectionViewDelegate, UICollectionViewDataSource, UICollectionViewDelegateFlowLayout> {
-    std::vector<anixart::Interesting::Ptr> _interesting_arr;
-}
-@property(nonatomic, weak) id<DiscoverInterestingViewDelegate> delegate;
-@property(nonatomic, strong) LibanixartApi* api_proxy;
-@property(nonatomic, retain) LoadableView* loadable_view;
-@property(nonatomic, retain) UICollectionView* collection_view;
-
--(instancetype)init;
-
--(void)refresh;
-
-@end
-
-@interface DiscoverOptionsCollectionViewCell : UICollectionViewCell
-@property(nonatomic, retain) UILabel* name_label;
-@property(nonatomic, retain) UIImageView* image_view;
-
-+(NSString*)getIdentifier;
-
--(void)setName:(NSString*)name;
--(void)setImage:(UIImage *)image;
-@end
-
-@interface DiscoverOptionsView : UIView <UICollectionViewDataSource, UICollectionViewDelegate, UICollectionViewDelegateFlowLayout>
-@property(nonatomic, weak) id<DiscoverOptionsViewDelegate> delegate;
-@property(nonatomic, retain) UICollectionView* options_collection_view;
-@property(nonatomic, retain) NSLayoutConstraint* height_constraint;
-
--(instancetype)init;
-@end
-
-@interface DiscoverViewController () <DiscoverInterestingViewDelegate, DiscoverOptionsViewDelegate, CommentsTableViewControllerDelegate>
-@property(nonatomic) LibanixartApi* api_proxy;
-@property(nonatomic, retain) UIScrollView* scroll_view;
-@property(nonatomic, retain) UIStackView* content_stack_view;
-
-@property(nonatomic, retain) DiscoverInterestingView* interesting_view;
-@property(nonatomic, retain) DiscoverOptionsView* options_view;
-@property(nonatomic, retain) ReleasesCollectionViewController* recomended_view_controller;
-@property(nonatomic, retain) NamedSectionView* recomended_section_view;
-@property(nonatomic, retain) ReleasesCollectionViewController* discussing_view_controller;
-@property(nonatomic, retain) NamedSectionView* discussing_section_view;
-@property(nonatomic, retain) ReleasesCollectionViewController* watching_view_controller;
-@property(nonatomic, retain) NamedSectionView* watching_section_view;
-@property(nonatomic, retain) CollectionsCollectionViewController* collections_view_controller;
-@property(nonatomic, retain) NamedSectionView* collections_section_view;
-@property(nonatomic, retain) CommentsTableViewController* comments_view_controller;
-@property(nonatomic, retain) NamedSectionView* comments_section_view;
-
-@end
-
-@implementation DiscoverInterestingViewCell
+@implementation AniBannerCell
 
 +(NSString*)getIdentifier {
-    return @"DiscoverInterestingViewCell";
+    return @"AniBannerCell";
 }
-
 -(instancetype)initWithFrame:(CGRect)frame {
     self = [super initWithFrame:frame];
 
-    [self setup];
-    [self setupLayout];
-    
-    return self;
-}
+    self.contentView.layer.cornerRadius = 18;
+    self.contentView.clipsToBounds = YES;
+    self.contentView.backgroundColor = AniSurfaceColor();
 
--(void)setup {
-    self.layer.cornerRadius = 12.0;
-    self.layer.masksToBounds = YES;
-    
+    _image_view = [LoadableImageView new];
+    _image_view.contentMode = UIViewContentModeScaleAspectFill;
+    _image_view.clipsToBounds = YES;
+
     _gradient_layer = [CAGradientLayer layer];
+    _gradient_layer.colors = @[
+        (id)[UIColor colorWithWhite:0.0 alpha:0.0].CGColor,
+        (id)[UIColor colorWithWhite:0.0 alpha:0.7].CGColor
+    ];
     _gradient_layer.startPoint = CGPointMake(0, 0.3);
     _gradient_layer.endPoint = CGPointMake(0, 1);
-    
-    _image_view = [LoadableImageView new];
 
     _title_label = [UILabel new];
-    [_title_label setFont:[UIFont boldSystemFontOfSize:_title_label.font.pointSize]];
-    
+    _title_label.font = [UIFont systemFontOfSize:17 weight:UIFontWeightBold];
+    _title_label.textColor = [UIColor whiteColor];
+    _title_label.numberOfLines = 1;
+
     _description_label = [UILabel new];
+    _description_label.font = [UIFont systemFontOfSize:13 weight:UIFontWeightRegular];
+    _description_label.textColor = [UIColor colorWithWhite:1.0 alpha:0.88];
     _description_label.numberOfLines = 2;
-    
-    [self.layer addSublayer:_gradient_layer];
-    [self setBackgroundView:_image_view];
-    [self addSubview:_title_label];
-    [self addSubview:_description_label];
-    
+
+    [self.contentView addSubview:_image_view];
+    [self.contentView.layer addSublayer:_gradient_layer];
+    [self.contentView addSubview:_title_label];
+    [self.contentView addSubview:_description_label];
+
+    _image_view.translatesAutoresizingMaskIntoConstraints = NO;
     _title_label.translatesAutoresizingMaskIntoConstraints = NO;
     _description_label.translatesAutoresizingMaskIntoConstraints = NO;
     [NSLayoutConstraint activateConstraints:@[
-        [_title_label.topAnchor constraintGreaterThanOrEqualToAnchor:self.layoutMarginsGuide.topAnchor],
-        [_title_label.leadingAnchor constraintEqualToAnchor:self.layoutMarginsGuide.leadingAnchor],
-        [_title_label.trailingAnchor constraintEqualToAnchor:self.layoutMarginsGuide.trailingAnchor],
+        [_image_view.topAnchor constraintEqualToAnchor:self.contentView.topAnchor],
+        [_image_view.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor],
+        [_image_view.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor],
+        [_image_view.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor],
 
-        [_description_label.topAnchor constraintEqualToAnchor:_title_label.bottomAnchor constant:5],
-        [_description_label.leadingAnchor constraintEqualToAnchor:self.layoutMarginsGuide.leadingAnchor],
-        [_description_label.trailingAnchor constraintEqualToAnchor:self.layoutMarginsGuide.trailingAnchor],
-        [_description_label.bottomAnchor constraintEqualToAnchor:self.layoutMarginsGuide.bottomAnchor]
+        [_description_label.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:14],
+        [_description_label.trailingAnchor constraintLessThanOrEqualToAnchor:self.contentView.trailingAnchor constant:-14],
+        [_description_label.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor constant:-12],
+
+        [_title_label.leadingAnchor constraintEqualToAnchor:_description_label.leadingAnchor],
+        [_title_label.trailingAnchor constraintLessThanOrEqualToAnchor:self.contentView.trailingAnchor constant:-14],
+        [_title_label.bottomAnchor constraintEqualToAnchor:_description_label.topAnchor constant:-3]
     ]];
-}
--(void)setupLayout {
-    self.backgroundColor = [AppColorProvider foregroundColor1];
-    _gradient_layer.colors = @[(id)[UIColor clearColor].CGColor, (id)[AppColorProvider backgroundColor].CGColor];
-    _image_view.backgroundColor = [UIColor clearColor];
-    _title_label.textColor = [AppColorProvider textColor];
-    _description_label.textColor = [AppColorProvider textSecondaryColor];
+    return self;
 }
 -(void)layoutSubviews {
     [super layoutSubviews];
-    _gradient_layer.frame = self.bounds;
+    _gradient_layer.frame = self.contentView.bounds;
 }
-
--(void)traitCollectionDidChange:(UITraitCollection *)previous_trait_collection {
-    [super traitCollectionDidChange:previous_trait_collection];
-    [self setupLayout];
-}
-
--(void)setImageUrl:(NSURL*)image_url {
-    [_image_view tryLoadImageWithURL:image_url];
-}
--(void)setTitle:(NSString*)title {
+-(void)setImageUrl:(NSURL*)url title:(NSString*)title description:(NSString*)description {
+    if (url) [_image_view tryLoadImageWithURL:url];
     _title_label.text = title;
-    [_title_label sizeToFit];
-}
--(void)setDescription:(NSString*)description {
     _description_label.text = description;
-    [_description_label sizeToFit];
 }
-
 @end
 
-@implementation DiscoverInterestingView
+@protocol AniQuickActionsViewDelegate <NSObject>
+-(void)aniQuickActionsView:(UIView*)view didSelectIndex:(NSInteger)index;
+@end
+
+@interface AniQuickActionButton : UIControl
+@property(nonatomic, retain) UIView* icon_container;
+@property(nonatomic, retain) UIImageView* icon_view;
+@property(nonatomic, retain) UILabel* title_label;
+-(instancetype)initWithTitle:(NSString*)title symbol:(NSString*)symbol;
+@end
+
+@implementation AniQuickActionButton
+
+-(instancetype)initWithTitle:(NSString*)title symbol:(NSString*)symbol {
+    self = [super initWithFrame:CGRectZero];
+
+    _icon_container = [UIView new];
+    _icon_container.backgroundColor = AniSurfaceColor();
+    _icon_container.layer.cornerRadius = 17;
+    _icon_container.userInteractionEnabled = NO;
+
+    _icon_view = [UIImageView new];
+    _icon_view.image = AniSymbol(symbol, 21, UIImageSymbolWeightSemibold);
+    _icon_view.tintColor = AniCoralColor();
+    _icon_view.contentMode = UIViewContentModeScaleAspectFit;
+    _icon_view.userInteractionEnabled = NO;
+
+    _title_label = [UILabel new];
+    _title_label.text = title;
+    _title_label.font = [UIFont systemFontOfSize:11.5 weight:UIFontWeightSemibold];
+    _title_label.textColor = AniTextColor();
+    _title_label.textAlignment = NSTextAlignmentCenter;
+    _title_label.adjustsFontSizeToFitWidth = YES;
+    _title_label.minimumScaleFactor = 0.8;
+    _title_label.userInteractionEnabled = NO;
+
+    [self addSubview:_icon_container];
+    [_icon_container addSubview:_icon_view];
+    [self addSubview:_title_label];
+
+    _icon_container.translatesAutoresizingMaskIntoConstraints = NO;
+    _icon_view.translatesAutoresizingMaskIntoConstraints = NO;
+    _title_label.translatesAutoresizingMaskIntoConstraints = NO;
+    [NSLayoutConstraint activateConstraints:@[
+        [_icon_container.topAnchor constraintEqualToAnchor:self.topAnchor constant:2],
+        [_icon_container.centerXAnchor constraintEqualToAnchor:self.centerXAnchor],
+        [_icon_container.widthAnchor constraintEqualToConstant:54],
+        [_icon_container.heightAnchor constraintEqualToConstant:54],
+
+        [_icon_view.centerXAnchor constraintEqualToAnchor:_icon_container.centerXAnchor],
+        [_icon_view.centerYAnchor constraintEqualToAnchor:_icon_container.centerYAnchor],
+        [_icon_view.widthAnchor constraintEqualToConstant:24],
+        [_icon_view.heightAnchor constraintEqualToConstant:24],
+
+        [_title_label.topAnchor constraintEqualToAnchor:_icon_container.bottomAnchor constant:7],
+        [_title_label.leadingAnchor constraintEqualToAnchor:self.leadingAnchor constant:1],
+        [_title_label.trailingAnchor constraintEqualToAnchor:self.trailingAnchor constant:-1],
+        [_title_label.bottomAnchor constraintEqualToAnchor:self.bottomAnchor]
+    ]];
+    return self;
+}
+@end
+
+@interface AniQuickActionsView : UIView
+@property(nonatomic, weak) id<AniQuickActionsViewDelegate> delegate;
+-(instancetype)initWithDelegate:(id<AniQuickActionsViewDelegate>)delegate;
+@end
+
+@implementation AniQuickActionsView
+
+-(instancetype)initWithDelegate:(id<AniQuickActionsViewDelegate>)delegate {
+    self = [super initWithFrame:CGRectZero];
+    _delegate = delegate;
+
+    NSArray<NSArray<NSString*>*>* items = @[
+        @[@"Популярное", @"flame.fill"],
+        @[@"Расписание", @"calendar"],
+        @[@"Коллекции", @"rectangle.stack.fill"],
+        @[@"Фильтр", @"slider.horizontal.3"],
+        @[@"Рандом", @"shuffle"]
+    ];
+    UIStackView* stack = [UIStackView new];
+    stack.axis = UILayoutConstraintAxisHorizontal;
+    stack.distribution = UIStackViewDistributionFillEqually;
+    stack.alignment = UIStackViewAlignmentFill;
+    stack.spacing = 4;
+    NSInteger index = 0;
+    for (NSArray<NSString*>* item in items) {
+        AniQuickActionButton* button = [[AniQuickActionButton alloc] initWithTitle:item[0] symbol:item[1]];
+        button.tag = index;
+        [button addTarget:self action:@selector(onButtonTapped:) forControlEvents:UIControlEventTouchUpInside];
+        [stack addArrangedSubview:button];
+        index++;
+    }
+    [self addSubview:stack];
+    stack.translatesAutoresizingMaskIntoConstraints = NO;
+    [NSLayoutConstraint activateConstraints:@[
+        [stack.topAnchor constraintEqualToAnchor:self.topAnchor constant:4],
+        [stack.leadingAnchor constraintEqualToAnchor:self.leadingAnchor constant:10],
+        [stack.trailingAnchor constraintEqualToAnchor:self.trailingAnchor constant:-10],
+        [stack.bottomAnchor constraintEqualToAnchor:self.bottomAnchor]
+    ]];
+    return self;
+}
+-(void)onButtonTapped:(UIControl*)sender {
+    if ([_delegate respondsToSelector:@selector(aniQuickActionsView:didSelectIndex:)]) {
+        [_delegate aniQuickActionsView:self didSelectIndex:sender.tag];
+    }
+}
+@end
+
+@interface DiscoverViewController () <AniTopBarViewDelegate, UICollectionViewDataSource, UICollectionViewDelegate, UICollectionViewDelegateFlowLayout, AniQuickActionsViewDelegate>
+@property(nonatomic, strong) LibanixartApi* api_proxy;
+@property(nonatomic, retain) CAGradientLayer* header_gradient;
+@property(nonatomic, retain) AniTopBarView* top_bar;
+@property(nonatomic, retain) UIScrollView* scroll_view;
+@property(nonatomic, retain) UIStackView* content_stack;
+@property(nonatomic, retain) UICollectionView* banner_collection;
+@property(nonatomic, retain) AniReleasesGridViewController* watching_grid;
+@property(nonatomic, retain) AniReleasesGridViewController* discussing_grid;
+@property(nonatomic, retain) AniReleasesGridViewController* new_grid;
+@end
+
+@implementation DiscoverViewController {
+    std::vector<anixart::Interesting::Ptr> _interesting_arr;
+}
 
 -(instancetype)init {
     self = [super init];
-    
     _api_proxy = [LibanixartApi sharedInstance];
-    
+    return self;
+}
+-(void)viewDidLoad {
+    [super viewDidLoad];
     [self setup];
     [self setupLayout];
     [self refresh];
-    
-    return self;
+}
+-(void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated];
+    if (self.navigationController.viewControllers.firstObject == self) {
+        [self.navigationController setNavigationBarHidden:YES animated:NO];
+    }
+    [_top_bar reloadAvatar];
+}
+-(void)viewWillDisappear:(BOOL)animated {
+    [super viewWillDisappear:animated];
+    if (self.navigationController.viewControllers.firstObject == self) {
+        [self.navigationController setNavigationBarHidden:NO animated:NO];
+    }
 }
 -(void)setup {
-    _loadable_view = [LoadableView new];
-    
-    UICollectionViewFlowLayout* layout = [UICollectionViewFlowLayout new];
-    layout.scrollDirection = UICollectionViewScrollDirectionHorizontal;
-    _collection_view = [[UICollectionView alloc] initWithFrame:CGRectZero collectionViewLayout:layout];
-    [_collection_view registerClass:DiscoverInterestingViewCell.class forCellWithReuseIdentifier:[DiscoverInterestingViewCell getIdentifier]];
-    _collection_view.dataSource = self;
-    _collection_view.delegate = self;
-    _collection_view.showsHorizontalScrollIndicator = NO;
+    self.view.backgroundColor = [AppColorProvider backgroundColor];
 
-    [self addSubview:_loadable_view];
-    [self addSubview:_collection_view];
-    
-    _loadable_view.translatesAutoresizingMaskIntoConstraints = NO;
-    _collection_view.translatesAutoresizingMaskIntoConstraints = NO;
+    _header_gradient = [CAGradientLayer layer];
+    _header_gradient.colors = @[
+        (id)[UIColor colorWithRed:0xee/255.0 green:0xf5/255.0 blue:0xff/255.0 alpha:1.0].CGColor,
+        (id)[UIColor colorWithRed:0xff/255.0 green:0xf2/255.0 blue:0xed/255.0 alpha:1.0].CGColor,
+        (id)[[AppColorProvider backgroundColor] CGColor]
+    ];
+    _header_gradient.locations = @[@0.0, @0.5, @1.0];
+    [self.view.layer insertSublayer:_header_gradient atIndex:0];
+
+    _top_bar = [[AniTopBarView alloc] initWithDelegate:self];
+    [self.view addSubview:_top_bar];
+
+    _scroll_view = [UIScrollView new];
+    _scroll_view.showsVerticalScrollIndicator = NO;
+    _scroll_view.contentInset = UIEdgeInsetsMake(0, 0, 100, 0);
+    [self.view addSubview:_scroll_view];
+
+    _content_stack = [UIStackView new];
+    _content_stack.axis = UILayoutConstraintAxisVertical;
+    _content_stack.alignment = UIStackViewAlignmentFill;
+    _content_stack.spacing = 12;
+    [_scroll_view addSubview:_content_stack];
+
+    UICollectionViewFlowLayout* banner_layout = [UICollectionViewFlowLayout new];
+    banner_layout.scrollDirection = UICollectionViewScrollDirectionHorizontal;
+    banner_layout.sectionInset = UIEdgeInsetsMake(0, 16, 0, 16);
+    banner_layout.minimumLineSpacing = 10;
+    _banner_collection = [[UICollectionView alloc] initWithFrame:CGRectZero collectionViewLayout:banner_layout];
+    [_banner_collection registerClass:AniBannerCell.class forCellWithReuseIdentifier:[AniBannerCell getIdentifier]];
+    _banner_collection.dataSource = self;
+    _banner_collection.delegate = self;
+    _banner_collection.backgroundColor = [UIColor clearColor];
+    _banner_collection.showsHorizontalScrollIndicator = NO;
+    _banner_collection.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
+    [_content_stack addArrangedSubview:_banner_collection];
+
+    AniQuickActionsView* quick_actions = [[AniQuickActionsView alloc] initWithDelegate:self];
+    [_content_stack addArrangedSubview:quick_actions];
+
+    [_content_stack addArrangedSubview:[self makeSectionHeaderWithTitle:@"Смотрят сейчас" showAll:YES tag:1]];
+    _watching_grid = [[AniReleasesGridViewController alloc] initWithAxis:UICollectionViewScrollDirectionHorizontal itemWidth:132 itemHeight:252];
+    _watching_grid.show_status_badge = YES;
+    [self addChildViewController:_watching_grid];
+    [_content_stack addArrangedSubview:_watching_grid.view];
+    [_watching_grid didMoveToParentViewController:self];
+
+    [_content_stack addArrangedSubview:[self makeSectionHeaderWithTitle:@"Обсуждаемое сегодня" showAll:YES tag:2]];
+    _discussing_grid = [[AniReleasesGridViewController alloc] initWithAxis:UICollectionViewScrollDirectionHorizontal itemWidth:132 itemHeight:252];
+    [self addChildViewController:_discussing_grid];
+    [_content_stack addArrangedSubview:_discussing_grid.view];
+    [_discussing_grid didMoveToParentViewController:self];
+
+    [_content_stack addArrangedSubview:[self makeSectionHeaderWithTitle:@"Рекомендации" showAll:NO tag:0]];
+    _new_grid = [[AniReleasesGridViewController alloc] initWithAxis:UICollectionViewScrollDirectionHorizontal itemWidth:132 itemHeight:252];
+    [self addChildViewController:_new_grid];
+    [_content_stack addArrangedSubview:_new_grid.view];
+    [_new_grid didMoveToParentViewController:self];
+}
+
+-(UIView*)makeSectionHeaderWithTitle:(NSString*)title showAll:(BOOL)show_all tag:(NSInteger)tag {
+    UIView* container = [UIView new];
+    UILabel* label = [UILabel new];
+    label.text = title;
+    label.font = [UIFont systemFontOfSize:20 weight:UIFontWeightBold];
+    label.textColor = AniTextColor();
+    [container addSubview:label];
+    label.translatesAutoresizingMaskIntoConstraints = NO;
     [NSLayoutConstraint activateConstraints:@[
-        [_collection_view.topAnchor constraintEqualToAnchor:self.layoutMarginsGuide.topAnchor],
-        [_collection_view.leadingAnchor constraintEqualToAnchor:self.layoutMarginsGuide.leadingAnchor],
-        [_collection_view.trailingAnchor constraintEqualToAnchor:self.layoutMarginsGuide.trailingAnchor],
-        [_collection_view.bottomAnchor constraintEqualToAnchor:self.layoutMarginsGuide.bottomAnchor],
-        
-        [_loadable_view.topAnchor constraintEqualToAnchor:self.layoutMarginsGuide.topAnchor],
-        [_loadable_view.leadingAnchor constraintEqualToAnchor:self.layoutMarginsGuide.leadingAnchor],
-        [_loadable_view.trailingAnchor constraintEqualToAnchor:self.layoutMarginsGuide.trailingAnchor],
-        [_loadable_view.bottomAnchor constraintEqualToAnchor:self.layoutMarginsGuide.bottomAnchor]
+        [label.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:16],
+        [label.centerYAnchor constraintEqualToAnchor:container.centerYAnchor],
+        [label.topAnchor constraintGreaterThanOrEqualToAnchor:container.topAnchor constant:2],
+        [label.bottomAnchor constraintLessThanOrEqualToAnchor:container.bottomAnchor constant:-2]
+    ]];
+    if (show_all) {
+        UIButton* button = [UIButton buttonWithType:UIButtonTypeCustom];
+        [button setTitle:@"Показать все" forState:UIControlStateNormal];
+        [button setTitleColor:AniCoralColor() forState:UIControlStateNormal];
+        button.titleLabel.font = [UIFont systemFontOfSize:14 weight:UIFontWeightSemibold];
+        button.tag = tag;
+        [button addTarget:self action:@selector(onShowAllTapped:) forControlEvents:UIControlEventTouchUpInside];
+        [container addSubview:button];
+        button.translatesAutoresizingMaskIntoConstraints = NO;
+        [NSLayoutConstraint activateConstraints:@[
+            [button.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-16],
+            [button.centerYAnchor constraintEqualToAnchor:container.centerYAnchor]
+        ]];
+    }
+    [container.heightAnchor constraintEqualToConstant:32].active = YES;
+    return container;
+}
+-(void)setupLayout {
+    _top_bar.translatesAutoresizingMaskIntoConstraints = NO;
+    _scroll_view.translatesAutoresizingMaskIntoConstraints = NO;
+    _content_stack.translatesAutoresizingMaskIntoConstraints = NO;
+    _banner_collection.translatesAutoresizingMaskIntoConstraints = NO;
+    _watching_grid.view.translatesAutoresizingMaskIntoConstraints = NO;
+    _discussing_grid.view.translatesAutoresizingMaskIntoConstraints = NO;
+    _new_grid.view.translatesAutoresizingMaskIntoConstraints = NO;
+    [NSLayoutConstraint activateConstraints:@[
+        [_top_bar.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor],
+        [_top_bar.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [_top_bar.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [_top_bar.heightAnchor constraintEqualToConstant:52],
+
+        [_scroll_view.topAnchor constraintEqualToAnchor:_top_bar.bottomAnchor],
+        [_scroll_view.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [_scroll_view.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [_scroll_view.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
+
+        [_content_stack.topAnchor constraintEqualToAnchor:_scroll_view.contentLayoutGuide.topAnchor],
+        [_content_stack.leadingAnchor constraintEqualToAnchor:_scroll_view.frameLayoutGuide.leadingAnchor],
+        [_content_stack.trailingAnchor constraintEqualToAnchor:_scroll_view.frameLayoutGuide.trailingAnchor],
+        [_content_stack.bottomAnchor constraintEqualToAnchor:_scroll_view.contentLayoutGuide.bottomAnchor],
+
+        [_banner_collection.heightAnchor constraintEqualToConstant:162],
+        [_watching_grid.view.heightAnchor constraintEqualToConstant:252],
+        [_discussing_grid.view.heightAnchor constraintEqualToConstant:252],
+        [_new_grid.view.heightAnchor constraintEqualToConstant:252]
     ]];
 }
-
--(void)setupLayout {
-    self.backgroundColor = [AppColorProvider backgroundColor];
+-(void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    _header_gradient.frame = CGRectMake(0, 0, self.view.bounds.size.width, 240);
 }
-
 -(void)refresh {
-    [_loadable_view startLoading];
-    
     __block std::vector<anixart::Interesting::Ptr> new_items;
+    __weak auto weak_self = self;
     [_api_proxy performAsyncBlock:^BOOL(anixart::Api* api) {
         new_items = api->search().interesting()->get();
         return YES;
     } withUICompletion:^{
-        self->_interesting_arr = std::move(new_items);
-        [self->_loadable_view endLoading];
-        [self->_collection_view reloadData];
+        weak_self->_interesting_arr = std::move(new_items);
+        [weak_self.banner_collection reloadData];
     }];
+
+    [_watching_grid setPages:_api_proxy.api->search().currently_watching(0)];
+    [_discussing_grid setPages:_api_proxy.api->search().discussing()];
+    [_new_grid setPages:_api_proxy.api->search().recomendations(0)];
 }
-
--(NSInteger)collectionView:(UICollectionView *)collectionView numberOfItemsInSection:(NSInteger)section {
-    return _interesting_arr.size();
+-(void)onShowAllTapped:(UIButton*)sender {
+    if (sender.tag == 1) {
+        [self.navigationController pushViewController:[[ReleasesViewController alloc] initWithPages:_api_proxy.api->search().currently_watching(0)] animated:YES];
+    } else if (sender.tag == 2) {
+        [self.navigationController pushViewController:[[ReleasesViewController alloc] initWithPages:_api_proxy.api->search().discussing()] animated:YES];
+    }
 }
-
--(UICollectionViewCell*)collectionView:(UICollectionView *)collection_view cellForItemAtIndexPath:(NSIndexPath *)index_path {
-    DiscoverInterestingViewCell* cell = [collection_view dequeueReusableCellWithReuseIdentifier:[DiscoverInterestingViewCell getIdentifier] forIndexPath:index_path];
-    NSInteger index = [index_path item];
-    anixart::Interesting::Ptr& interesting = _interesting_arr[index];
-    NSURL* image_url = [NSURL URLWithString:TO_NSSTRING(interesting->image_url)];
-    
-    [cell setImageUrl:image_url];
-    [cell setTitle:TO_NSSTRING(interesting->title)];
-    [cell setDescription:TO_NSSTRING(interesting->description)];
-    return cell;
-}
-
--(CGSize)collectionView:(UICollectionView *)collection_view layout:(UICollectionViewLayout *)collection_view_layout sizeForItemAtIndexPath:(NSIndexPath *)index_path {
-    return CGSizeMake(collection_view.frame.size.height * (16. / 9), collection_view.frame.size.height);
-}
-
--(void)collectionView:(UICollectionView *)collection_view didSelectItemAtIndexPath:(NSIndexPath *)index_path {
-    NSInteger index = index_path.row;
-    anixart::Interesting::Ptr& interesting = _interesting_arr[index];
-    
-    [_delegate discoverInterestingView:self didSelectInteresting:interesting];
-}
-
-@end
-
-@implementation DiscoverOptionsCollectionViewCell
-
-+(NSString*)getIdentifier {
-    return @"DiscoverOptionsCollectionViewCell";
-}
-
--(instancetype)initWithFrame:(CGRect)frame {
-    self = [super initWithFrame:frame];
-    
-    [self setup];
-    [self setupLayout];
-    
-    return self;
-}
-
--(void)setup {
-    self.layer.cornerRadius = 8;
-    self.clipsToBounds = YES;
-    
-    _image_view = [UIImageView new];
-    
-    _name_label = [UILabel new];
-    
-    [self addSubview:_image_view];
-    [self addSubview:_name_label];
-    
-    _image_view.translatesAutoresizingMaskIntoConstraints = NO;
-    _name_label.translatesAutoresizingMaskIntoConstraints = NO;
-    [NSLayoutConstraint activateConstraints:@[
-        [_image_view.topAnchor constraintGreaterThanOrEqualToAnchor:self.layoutMarginsGuide.topAnchor],
-        [_image_view.leadingAnchor constraintEqualToAnchor:self.layoutMarginsGuide.leadingAnchor],
-        [_image_view.heightAnchor constraintEqualToAnchor:self.layoutMarginsGuide.heightAnchor multiplier:0.8],
-        [_image_view.widthAnchor constraintEqualToAnchor:self.layoutMarginsGuide.heightAnchor multiplier:0.8],
-        [_image_view.centerYAnchor constraintEqualToAnchor:self.layoutMarginsGuide.centerYAnchor],
-        [_image_view.bottomAnchor constraintLessThanOrEqualToAnchor:self.layoutMarginsGuide.bottomAnchor],
-        
-        [_name_label.topAnchor constraintEqualToAnchor:self.layoutMarginsGuide.topAnchor],
-        [_name_label.leadingAnchor constraintEqualToAnchor:_image_view.trailingAnchor constant:5],
-        [_name_label.trailingAnchor constraintLessThanOrEqualToAnchor:self.layoutMarginsGuide.trailingAnchor],
-        [_name_label.bottomAnchor constraintEqualToAnchor:self.layoutMarginsGuide.bottomAnchor]
-    ]];
-}
-
--(void)setupLayout {
-    self.backgroundColor = [AppColorProvider foregroundColor1];
-    _image_view.tintColor = [AppColorProvider primaryColor];
-    _name_label.textColor = [AppColorProvider textColor];
-}
-
--(void)setName:(NSString *)name {
-    _name_label.text = name;
-    [_name_label sizeToFit];
-}
-
--(void)setImage:(UIImage*)image {
-    _image_view.image = image;
-}
-
-@end
-
-@implementation DiscoverOptionsView
-
--(instancetype)init {
-    self = [super init];
-    
-    [self setup];
-    [self setupLayout];
-    
-    return self;
-}
-
--(void)setup {
-    UICollectionViewFlowLayout* layout = [UICollectionViewFlowLayout new];
-    layout.scrollDirection = UICollectionViewScrollDirectionVertical;
-    layout.sectionInset = UIEdgeInsetsMake(10, 12, 5, 12);
-    layout.minimumLineSpacing = 18;
-    _options_collection_view = [[UICollectionView alloc] initWithFrame:CGRectZero collectionViewLayout:layout];;
-    [_options_collection_view registerClass:DiscoverOptionsCollectionViewCell.class forCellWithReuseIdentifier:[DiscoverOptionsCollectionViewCell getIdentifier]];;
-    _options_collection_view.dataSource = self;
-    _options_collection_view.delegate = self;
-    
-    [self addSubview:_options_collection_view];
-    
-    _options_collection_view.translatesAutoresizingMaskIntoConstraints = NO;
-    _height_constraint = [_options_collection_view.heightAnchor constraintEqualToConstant:120];
-    [NSLayoutConstraint activateConstraints:@[
-        [_options_collection_view.topAnchor constraintEqualToAnchor:self.layoutMarginsGuide.topAnchor],
-        [_options_collection_view.leadingAnchor constraintEqualToAnchor:self.layoutMarginsGuide.leadingAnchor],
-        [_options_collection_view.trailingAnchor constraintEqualToAnchor:self.layoutMarginsGuide.trailingAnchor],
-        _height_constraint,
-        [_options_collection_view.bottomAnchor constraintEqualToAnchor:self.layoutMarginsGuide.bottomAnchor]
-    ]];
-}
--(void)setupLayout {
-    self.backgroundColor = [UIColor clearColor];
-    _options_collection_view.backgroundColor = [UIColor clearColor];
-}
-
--(void)layoutSubviews {
-    [super layoutSubviews];
-    _height_constraint.constant = _options_collection_view.contentSize.height;
-}
-
--(NSInteger)collectionView:(UICollectionView *)collection_view numberOfItemsInSection:(NSInteger)section {
-    return 4;
-}
-
--(CGSize)collectionView:(UICollectionView *)collection_view layout:(UICollectionViewLayout *)collection_view_layout sizeForItemAtIndexPath:(NSIndexPath *)index_path {
-    return CGSizeMake(collection_view.frame.size.width / 2 - 30, 50);
-}
-
--(UICollectionViewCell*)collectionView:(UICollectionView *)collection_view cellForItemAtIndexPath:(NSIndexPath *)index_path {
-    NSInteger index = index_path.row;
-    DiscoverOptionsCollectionViewCell* cell = [collection_view dequeueReusableCellWithReuseIdentifier:[DiscoverOptionsCollectionViewCell getIdentifier] forIndexPath:index_path];
-    
+-(void)aniQuickActionsView:(UIView*)view didSelectIndex:(NSInteger)index {
     switch (index) {
         case 0:
-            [cell setName:NSLocalizedString(@"app.discover.popular", "")];
-            [cell setImage:[UIImage systemImageNamed:@"flame"]];
+            [self.navigationController pushViewController:[ReleasesPopularPageViewController new] animated:YES];
             break;
-        case 1:
-            [cell setName:NSLocalizedString(@"app.discover.schedule", "")];
-            [cell setImage:[UIImage systemImageNamed:@"calendar"]];
+        case 1: {
+            anixart::requests::FilterRequest request;
+            request.status = anixart::Release::Status::Upcoming;
+            [self.navigationController pushViewController:[[ReleasesViewController alloc] initWithPages:_api_proxy.api->search().filter_search(request, false, 0)] animated:YES];
             break;
+        }
         case 2:
-            [cell setName:NSLocalizedString(@"app.discover.collections", "")];
-            [cell setImage:[UIImage systemImageNamed:@"rectangle.stack"]];
+            [self.navigationController pushViewController:[[CollectionsCollectionViewController alloc] initWithPages:_api_proxy.api->collections().all_collections(anixart::Collection::Sort::YearPopular, 1, 0) axis:UICollectionViewScrollDirectionVertical] animated:YES];
             break;
         case 3:
-            [cell setName:NSLocalizedString(@"app.discover.random", "")];
-            [cell setImage:[UIImage systemImageNamed:@"shuffle"]];
+            [self.navigationController pushViewController:[FilterViewController new] animated:YES];
+            break;
+        case 4:
+            [self.navigationController pushViewController:[[ReleaseViewController alloc] initWithRandomRelease] animated:YES];
             break;
         default:
-            [cell setName:nil];
-            [cell setImage:nil];
+            break;
     }
-
+}
+-(NSInteger)collectionView:(UICollectionView*)collection_view numberOfItemsInSection:(NSInteger)section {
+    return _interesting_arr.size();
+}
+-(UICollectionViewCell*)collectionView:(UICollectionView*)collection_view cellForItemAtIndexPath:(NSIndexPath*)index_path {
+    AniBannerCell* cell = [collection_view dequeueReusableCellWithReuseIdentifier:[AniBannerCell getIdentifier] forIndexPath:index_path];
+    anixart::Interesting::Ptr interesting = _interesting_arr[index_path.item];
+    [cell setImageUrl:[NSURL URLWithString:TO_NSSTRING(interesting->image_url)]
+                title:TO_NSSTRING(interesting->title)
+          description:TO_NSSTRING(interesting->description)];
     return cell;
 }
-
--(void)collectionView:(UICollectionView *)collection_view didSelectItemAtIndexPath:(NSIndexPath *)index_path {
-    NSInteger index = index_path.row;
-    
-    switch (index) {
-        case 0:
-            [self onPopularCellSelected];
-            break;
-        case 1:
-            [self onScheduleCellSelected];
-            break;
-        case 2:
-            [self onCollectionsCellSelected];
-            break;
-        case 3:
-            [self onRandomCellSelected];
-            break;
-    }
+-(CGSize)collectionView:(UICollectionView*)collection_view layout:(UICollectionViewLayout*)collection_view_layout sizeForItemAtIndexPath:(NSIndexPath*)index_path {
+    return CGSizeMake(MAX(UIScreen.mainScreen.bounds.size.width - 32, 200), 162);
 }
-
--(void)onPopularCellSelected {
-    [_delegate didPopularPressedForDiscoverOptionsView:self];
-}
--(void)onScheduleCellSelected {
-    [_delegate didSchedulePressedForDiscoverOptionsView:self];
-}
--(void)onCollectionsCellSelected {
-    [_delegate didCollectionsPressedForDiscoverOptionsView:self];
-}
--(void)onRandomCellSelected {
-    [_delegate didRandomPressedForDiscoverOptionsView:self];
-}
-
-@end
-
-@implementation DiscoverViewController
-
--(instancetype)init {
-    self = [super init];
-    
-    _api_proxy = [LibanixartApi sharedInstance];
-    
-    return self;
-}
-
--(void)viewDidLoad {
-    [super viewDidLoad];
-
-    [self setup];
-    [self setupLayout];
-    [self refresh];
-}
-
--(void)setup {
-    _scroll_view = [UIScrollView new];
-    
-    _content_stack_view = [UIStackView new];
-    _content_stack_view.axis = UILayoutConstraintAxisVertical;
-    _content_stack_view.distribution = UIStackViewDistributionEqualSpacing;
-    _content_stack_view.alignment = UIStackViewAlignmentCenter;
-    _content_stack_view.spacing = 7;
-    
-    _interesting_view = [DiscoverInterestingView new];
-    _interesting_view.delegate = self;
-    
-    _options_view = [DiscoverOptionsView new];
-    _options_view.delegate = self;
-    
-    _recomended_view_controller = [[ReleasesCollectionViewController alloc] initWithAxis:UICollectionViewScrollDirectionHorizontal];
-    _recomended_view_controller.is_container_view_controller = YES;
-    [self addChildViewController:_recomended_view_controller];
-    
-    _recomended_section_view = [[NamedSectionView alloc] initWithName:NSLocalizedString(@"app.discover.recomended", "") view:_recomended_view_controller.view];
-    _recomended_section_view.layoutMargins = UIEdgeInsetsMake(10, 0, 0, 0);
-    
-    _discussing_view_controller = [[ReleasesCollectionViewController alloc] initWithAxis:UICollectionViewScrollDirectionHorizontal];
-    _discussing_view_controller.is_container_view_controller = YES;
-    [self addChildViewController:_discussing_view_controller];
-    
-    _discussing_section_view = [[NamedSectionView alloc] initWithName:NSLocalizedString(@"app.discover.discussing", "") view:_discussing_view_controller.view];
-    _discussing_section_view.layoutMargins = UIEdgeInsetsMake(10, 0, 0, 0);
-    
-    _watching_view_controller = [[ReleasesCollectionViewController alloc] initWithAxis:UICollectionViewScrollDirectionHorizontal];
-    _watching_view_controller.is_container_view_controller = YES;
-    [self addChildViewController:_watching_view_controller];
-    
-    _watching_section_view = [[NamedSectionView alloc] initWithName:NSLocalizedString(@"app.discover.watching", "") view:_watching_view_controller.view];
-    _watching_section_view.layoutMargins = UIEdgeInsetsMake(10, 0, 0, 0);
-    
-    _collections_view_controller = [[CollectionsCollectionViewController alloc] initWithAxis:UICollectionViewScrollDirectionHorizontal];
-    _collections_view_controller.is_container_view_controller = YES;
-    [self addChildViewController:_collections_view_controller];
-    
-    _collections_section_view = [[NamedSectionView alloc] initWithName:NSLocalizedString(@"app.discover.week_collections", "") view:_collections_view_controller.view];
-    _collections_section_view.layoutMargins = UIEdgeInsetsMake(10, 0, 0, 0);
-    
-    _comments_view_controller = [[CommentsTableViewController alloc] initWithTableView:[DynamicTableView new] pages:_api_proxy.api->search().comments_week()];
-    _comments_view_controller.enable_origin_reference = YES;
-    _comments_view_controller.is_container_view_controller = YES;
-    _comments_view_controller.delegate = self;
-    [self addChildViewController:_comments_view_controller];
-    
-    _comments_section_view = [[NamedSectionView alloc] initWithName:NSLocalizedString(@"app.discover.week_comments", "") view:_comments_view_controller.view];
-    _comments_section_view.layoutMargins = UIEdgeInsetsMake(10, 0, 0, 0);
-
-    [self.view addSubview:_scroll_view];
-    [_scroll_view addSubview:_content_stack_view];
-    [_content_stack_view addArrangedSubview:_interesting_view];
-    [_content_stack_view addArrangedSubview:_options_view];
-    [_content_stack_view addArrangedSubview:_recomended_section_view];
-    [_content_stack_view addArrangedSubview:_discussing_section_view];
-    [_content_stack_view addArrangedSubview:_watching_section_view];
-    [_content_stack_view addArrangedSubview:_collections_section_view];
-    [_content_stack_view addArrangedSubview:_comments_section_view];
-    
-    _scroll_view.translatesAutoresizingMaskIntoConstraints = NO;
-    _content_stack_view.translatesAutoresizingMaskIntoConstraints = NO;
-    _interesting_view.translatesAutoresizingMaskIntoConstraints = NO;
-    _options_view.translatesAutoresizingMaskIntoConstraints = NO;
-    _recomended_section_view.translatesAutoresizingMaskIntoConstraints = NO;
-    _discussing_section_view.translatesAutoresizingMaskIntoConstraints = NO;
-    _watching_section_view.translatesAutoresizingMaskIntoConstraints = NO;
-    _collections_section_view.translatesAutoresizingMaskIntoConstraints = NO;
-    _comments_section_view.translatesAutoresizingMaskIntoConstraints = NO;
-    [NSLayoutConstraint activateConstraints:@[
-        [_scroll_view.topAnchor constraintEqualToAnchor:self.view.topAnchor],
-        [_scroll_view.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
-        [_scroll_view.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
-        [_scroll_view.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
-        
-        [_content_stack_view.topAnchor constraintEqualToAnchor:_scroll_view.topAnchor],
-        [_content_stack_view.leadingAnchor constraintEqualToAnchor:_scroll_view.leadingAnchor],
-        [_content_stack_view.trailingAnchor constraintEqualToAnchor:_scroll_view.trailingAnchor],
-        [_content_stack_view.widthAnchor constraintEqualToAnchor:_scroll_view.widthAnchor],
-        [_content_stack_view.bottomAnchor constraintEqualToAnchor:_scroll_view.bottomAnchor],
-        
-        [_interesting_view.widthAnchor constraintEqualToAnchor:_content_stack_view.widthAnchor],
-        [_interesting_view.heightAnchor constraintEqualToConstant:200],
-        [_options_view.widthAnchor constraintEqualToAnchor:_content_stack_view.layoutMarginsGuide.widthAnchor],
-        [_recomended_section_view.widthAnchor constraintEqualToAnchor:_content_stack_view.widthAnchor],
-        [_recomended_section_view.heightAnchor constraintEqualToConstant:290],
-        [_discussing_section_view.widthAnchor constraintEqualToAnchor:_content_stack_view.widthAnchor],
-        [_discussing_section_view.heightAnchor constraintEqualToConstant:290],
-        [_watching_section_view.widthAnchor constraintEqualToAnchor:_content_stack_view.widthAnchor],
-        [_watching_section_view.heightAnchor constraintEqualToConstant:290],
-        [_collections_section_view.widthAnchor constraintEqualToAnchor:_content_stack_view.widthAnchor],
-        [_collections_section_view.heightAnchor constraintEqualToConstant:250],
-        [_comments_section_view.widthAnchor constraintEqualToAnchor:_content_stack_view.widthAnchor],
-        [_comments_section_view.heightAnchor constraintGreaterThanOrEqualToConstant:200],
-    ]];
-}
-
--(void)refresh {
-    [_interesting_view refresh];
-    
-    ReleasesPageableDataProvider* recomended_data_provider = [[ReleasesPageableDataProvider alloc] initWithPages:_api_proxy.api->search().recomendations(0)];
-    [_recomended_view_controller setReleasesPageableDataProvider:recomended_data_provider];
-    
-    ReleasesPageableDataProvider* discussing_data_provider = [[ReleasesPageableDataProvider alloc] initWithPages:_api_proxy.api->search().discussing()];
-    [_discussing_view_controller setReleasesPageableDataProvider:discussing_data_provider];
-    
-    ReleasesPageableDataProvider* watching_data_provider = [[ReleasesPageableDataProvider alloc] initWithPages:_api_proxy.api->search().currently_watching(0)];
-    [_watching_view_controller setReleasesPageableDataProvider:watching_data_provider];
-    
-    CollectionsPageableDataProvider* week_collections_data_provider = [[CollectionsPageableDataProvider alloc] initWithPages:_api_proxy.api->collections().all_collections(anixart::Collection::Sort::WeekPopular, 2, 0)];
-    [_collections_view_controller setDataProvider:week_collections_data_provider];
-    
-    CommentsPageableDataProvider* comments_data_provider = [[CommentsPageableDataProvider alloc] initWithPages:_api_proxy.api->search().comments_week()];
-    [_comments_view_controller setDataProvider:comments_data_provider];
-}
-
--(void)setupLayout {
-    self.view.backgroundColor = [AppColorProvider backgroundColor];
-}
-
--(IBAction)onFilterBarButtonPressed:(UIBarButtonItem*)sender {
-    [self.navigationController pushViewController:[FilterViewController new] animated:YES];
-}
-
--(void)didPopularPressedForDiscoverOptionsView:(DiscoverOptionsView *)discover_options_view {
-    [self.navigationController pushViewController:[ReleasesPopularPageViewController new] animated:YES];
-}
--(void)didSchedulePressedForDiscoverOptionsView:(DiscoverOptionsView *)discover_options_view {
-    // TODO
-}
--(void)didCollectionsPressedForDiscoverOptionsView:(DiscoverOptionsView *)discover_options_view {
-    [self.navigationController pushViewController:[[CollectionsCollectionViewController alloc] initWithPages:_api_proxy.api->collections().all_collections(anixart::Collection::Sort::YearPopular, 1, 0) axis:UICollectionViewScrollDirectionVertical] animated:YES];
-}
--(void)didRandomPressedForDiscoverOptionsView:(DiscoverOptionsView *)discover_options_view {
-    [self.navigationController pushViewController:[[ReleaseViewController alloc] initWithRandomRelease] animated:YES];
-}
-
--(void)discoverInterestingView:(DiscoverInterestingView*)interesting_view didSelectInteresting:(anixart::Interesting::Ptr)interesting {
+-(void)collectionView:(UICollectionView*)collection_view didSelectItemAtIndexPath:(NSIndexPath*)index_path {
+    if (index_path.item >= (NSInteger)_interesting_arr.size()) return;
+    anixart::Interesting::Ptr interesting = _interesting_arr[index_path.item];
     if (interesting->type == anixart::Interesting::Type::OpenRelease) {
-        [self.navigationController setNavigationBarHidden:NO];
         anixart::ReleaseID release_id = static_cast<anixart::ReleaseID>(std::stoll(interesting->action));
         [self.navigationController pushViewController:[[ReleaseViewController alloc] initWithReleaseID:release_id] animated:YES];
     }
 }
-
--(void)didReplyPressedForCommentsTableView:(UITableView *)table_view comment:(anixart::Comment::Ptr)comment {
-    [self.navigationController pushViewController:[[CommentRepliesViewController alloc] initWithReplyToComment:comment] animated:YES];
+-(void)aniTopBarDidTapLogo:(AniTopBarView*)top_bar {
+    [_scroll_view setContentOffset:CGPointZero animated:YES];
 }
-
+-(void)aniTopBarDidTapSettings:(AniTopBarView*)top_bar {
+    [self.navigationController pushViewController:[SettingsViewController new] animated:YES];
+}
+-(void)aniTopBarDidTapNotifications:(AniTopBarView*)top_bar {
+    UIAlertController* alert = [UIAlertController alertControllerWithTitle:@"Уведомления" message:@"Новых уведомлений нет" preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:@"ОК" style:UIAlertActionStyleCancel handler:nil]];
+    [self presentViewController:alert animated:YES completion:nil];
+}
+-(void)aniTopBarDidTapAvatar:(AniTopBarView*)top_bar {
+    [self.navigationController pushViewController:[[ProfileViewController alloc] initWithMyProfile] animated:YES];
+}
 @end

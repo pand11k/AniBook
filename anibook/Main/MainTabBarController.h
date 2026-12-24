@@ -6,14 +6,12 @@
 //
 
 #import <UIKit/UIKit.h>
-#import "SearchViewController.h"
-#import "ReleasesSearchHistoryTableViewController.h"
 
-@interface MainTabBarController : UITabBarController <UITabBarControllerDelegate, SearchViewControllerDataSource, SearchViewControllerDelegate, ReleasesSearchHistoryTableViewControllerDelegate>
+@interface MainTabBarController : UITabBarController <UITabBarControllerDelegate>
 @property(nonatomic, retain) UINavigationController* main_nav_controller;
 @property(nonatomic, retain) UINavigationController* discover_nav_controller;
 @property(nonatomic, retain) UINavigationController* bookmarks_nav_controller;
-@property(nonatomic, retain) UINavigationController* profile_nav_controller;
+@property(nonatomic, retain) UINavigationController* feed_nav_controller;
 
 -(instancetype)init;
 
