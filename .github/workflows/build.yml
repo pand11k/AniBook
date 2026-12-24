@@ -2,6 +2,8 @@ name: Build iOS App
 
 on:
   workflow_dispatch:
+  push:
+    branches: [master]
 
 jobs:
   build:
@@ -19,8 +21,8 @@ jobs:
 
       - name: Build project
         run: |
-          xcodebuild -project AniAnglia.xcodeproj \
-            -scheme iOSAnixart \
+          xcodebuild -project AniBook.xcodeproj \
+            -scheme AniBook \
             -configuration Release \
             -sdk iphoneos \
             -derivedDataPath build \
@@ -46,12 +48,44 @@ jobs:
           APP_NAME=$(basename "$APP_PATH")
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/
-          zip -r AniAnglia.ipa Payload
+          zip -r AniBook.ipa Payload
           rm -rf Payload
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AniAnglia-${{ matrix.runner }}.ipa
-          path: AniAnglia.ipa
+          name: AniBook-${{ matrix.runner }}.ipa
+          path: AniBook.ipa
           retention-days: 7
+
+  release:
+    if: ${{ always() }}
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download IPA artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: AniBook-*.ipa
+          path: artifacts
+
+      - name: Prepare IPA
+        run: |
+          mkdir -p release
+          IPA=$(find artifacts -name 'AniBook.ipa' -type f | head -n 1)
+          if [ -z "$IPA" ]; then
+            echo "IPA not found"
+            exit 1
+          fi
+          cp "$IPA" release/AniBook.ipa
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: AniBook
+          body: "Автоматическая сборка AniBook"
+          files: release/AniBook.ipa
+          make_latest: true

@@ -1,0 +1,12 @@
+//
+//  SignUpViewController.h
+//  AniBook
+//
+//  Created by Toilettrauma on 23.08.2024.
+//
+
+#import <UIKit/UIKit.h>
+
+@interface SignUpViewController : UIViewController <UITextFieldDelegate>
+
+@end

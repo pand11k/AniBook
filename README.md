@@ -1,80 +1,51 @@
 <p align="center">
-  <a href="#"><img width="100px" height="100px" src="https://github.com/AnAgTeam/AniAnglia/raw/master/repo/app_icon.jpg"></a>
+  <a href="#"><img width="100px" height="100px" src="repo/app_icon.jpg"></a>
 </p>
 
-<H1 align="center">-==[ AniAnglia ]==-</H1>
+<h1 align="center">AniBook</h1>
 
 <p align="center">
-  AniAnglia - Неофициальный клиент Anixart, разработанный для IOS.
-  <br> В данный момент клиент находится в стадии разработки.
-</p>
-
----
-
-<p align="center">
-	<a  target="_blank" href="https://t.me/AnAgTeam">[ НАШ ТГК ]</a>
+  AniBook — неофициальный iOS-клиент Anixart с тёмной темой оформления.
+  <br> Исходный код открыт, сборка выполняется автоматически через GitHub Actions.
 </p>
 
 ---
 
-> [!WARNING]  
-> Пожалуйста! При проблемах/Багах/Идеях - Создайте ISSUE и максимально подробно опишите ваш_вопрос/вашу_идею.
+> [!WARNING]
+> При обнаружении багов или идей создайте Issue с подробным описанием проблемы.
 
 ---
 
-<H2 align="center">-==[ Скачать ]==-</H2>
+<h2 align="center">Скачать</h2>
 <p align="center">
-    <a href="https://github.com/AnAgTeam/AniAnglia/actions">Actions</a> или с 
-    <a href="https://github.com/AnAgTeam/AniAnglia/releases/latest">релизов</a> 
+  Готовые сборки публикуются в разделе
+  <a href="../../releases/latest">Releases</a>, а также в артефактах
+  <a href="../../actions">Actions</a>.
   <br><br>
-  Установка выполняется через TrollStore/Sideloadly, а так же подобные методы.
+  Установка выполняется через TrollStore или Sideloadly.
 </p>
 
-<H2 align="center">-==[ Собрать ]==-</H2>
+<h2 align="center">Сборка</h2>
 <p align="center">
-  Собрать можно двумя способами - Через форк и через git clone.
-  <br> Через форк вам нужно будет просто зайти в Actions и запустить задачу сборки.
+  Сборка запускается автоматически при пуше в <code>master</code> или вручную
+  через <b>Actions → Build iOS App → Run workflow</b>.
 </p>
 
-<h3>[ GitClone (MacOS only) >>></h3>
-
-```bash 
-git clone https://github.com/AnAgTeam/AniAnglia.git
-# Далее просто открыть проект в XCODE и скомпилить его.
+```bash
+git clone https://github.com/slava3435hih/AniBook.git
+# Откройте AniBook.xcodeproj в Xcode и соберите схему AniBook.
 ```
 
-<H2 align="center">-==[ For Devs ]==-</H2>
+<h2 align="center">Возможности</h2>
 
-<p align="center">
-  Мы рады любому вашему вкладу в наше приложение.
-  <br> В данный момент у него есть две версии:
-  <a href="https://github.com/AnAgTeam/AniAnglia">AniAnglia</a>
-  и
-  <a href="https://github.com/AniSaturn/AniSaturn">AniSaturn (Форк проекта)</a>
-  <br><br>
-  
-  <!--
-  <a href="https://github.com/AnAgTeam/AniAnglia?tab=contributing-ov-file">Contributing.md file</a> 
-  <br>
-	Если вы хотите поучаствовать в разработке клиента - Пожалуйста, прочитайте Contributing.md
-  -->
-</p>
-
-
-## TODO
-
-```json
-1. Добавить сортировку к страницам
-2. Обновить настройки
-3. Запоминание времени просмотра серии
-4. Кеширование
-```
+- Каталог аниме с сеткой карточек в стиле Anixart
+- Поиск релизов и профилей
+- Списки просмотра и оценки
+- Профиль пользователя со статистикой
+- Тёмная и светлая темы
 
 ---
 
 <p align="center">
-    <a href="#">
-        <img src="https://img.shields.io/github/last-commit/AnAgTeam/AniAnglia?display_timestamp=committer&style=flat-square&color=000000"></a>   
-    <a href="#">
-        <img src="https://img.shields.io/github/created-at/AnAgTeam/AniAnglia?style=flat-square&color=000000"></a>
+  Автор: <a href="https://github.com/slava3435hih">slava3435hih</a>
 </p>
