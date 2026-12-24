@@ -9,7 +9,7 @@
 #import "SearchViewController.h"
 #import "ReleasesSearchHistoryTableViewController.h"
 
-@interface MainTabBarController : UITabBarController <SearchViewControllerDataSource, SearchViewControllerDelegate, ReleasesSearchHistoryTableViewControllerDelegate>
+@interface MainTabBarController : UITabBarController <UITabBarControllerDelegate, SearchViewControllerDataSource, SearchViewControllerDelegate, ReleasesSearchHistoryTableViewControllerDelegate>
 @property(nonatomic, retain) UINavigationController* main_nav_controller;
 @property(nonatomic, retain) UINavigationController* discover_nav_controller;
 @property(nonatomic, retain) UINavigationController* bookmarks_nav_controller;

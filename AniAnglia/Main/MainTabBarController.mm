@@ -164,6 +164,7 @@
 
 -(void)viewDidLoad {
     [super viewDidLoad];
+    self.delegate = self;
     
     [self setup];
     [self setupTabs];
@@ -276,6 +277,23 @@
     }
 }
 
+-(void)tabBarController:(UITabBarController*)tab_bar_controller didSelectViewController:(UIViewController*)view_controller {
+    [self.view setNeedsLayout];
+    [self.view layoutIfNeeded];
+}
+
+-(void)setSelectedIndex:(NSUInteger)selected_index {
+    [super setSelectedIndex:selected_index];
+    [self.view setNeedsLayout];
+    [self.view layoutIfNeeded];
+}
+
+-(void)setSelectedViewController:(UIViewController*)selected_view_controller {
+    [super setSelectedViewController:selected_view_controller];
+    [self.view setNeedsLayout];
+    [self.view layoutIfNeeded];
+}
+
 -(void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
     UIView* capsule = [self.tabBar viewWithTag:0x414E4958];
@@ -289,19 +307,14 @@
     if (indicator) {
         NSUInteger count = self.viewControllers.count;
         NSUInteger index = MIN(self.selectedIndex, count > 0 ? count - 1 : 0);
-        CGFloat slot_width = capsule.bounds.size.width / MAX(count, 1);
+        CGFloat slot_width = self.tabBar.bounds.size.width / MAX(count, 1);
         CGFloat pill_width = 54.0;
-        indicator.frame = CGRectMake(CGRectGetMidX(capsule.frame) - (count * slot_width) / 2.0 + slot_width * (index + 0.5) - pill_width / 2.0,
+        indicator.frame = CGRectMake(slot_width * (index + 0.5) - pill_width / 2.0,
                                      capsule.frame.origin.y + (height - 28.0) / 2.0,
                                      pill_width, 28.0);
     }
 }
 
--(void)setSelectedIndex:(NSUInteger)selected_index {
-    [super setSelectedIndex:selected_index];
-    [self.view setNeedsLayout];
-    [self.view layoutIfNeeded];
-}
 
 -(UIViewController*)inlineViewControllerForSearchViewController:(SearchViewController*)search_view_controller {
     if (search_view_controller == _main_search_view_controller) {

@@ -47,7 +47,7 @@
     self = [super init];
     
     _profile_id = profile_id;
-    _lists_sort = anixart::Profile::ListSort::Ascending;
+    _lists_sort = anixart::Profile::ListSort::Descending;
     _is_my_profile = profile_id == [[AppDataController sharedInstance] getMyProfileID];
     _api_proxy = [LibanixartApi sharedInstance];
     

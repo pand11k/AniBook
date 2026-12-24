@@ -85,6 +85,9 @@
     ]];
 }
 -(void)setupLayout {
+    self.backgroundColor = [AppColorProvider backgroundColor];
+    self.contentView.backgroundColor = [AppColorProvider backgroundColor];
+    self.selectionStyle = UITableViewCellSelectionStyleNone;
     _image_view.backgroundColor = [AppColorProvider foregroundColor1];
     _title_label.textColor = [AppColorProvider textColor];
     _vote_time_label.textColor = [AppColorProvider textSecondaryColor];

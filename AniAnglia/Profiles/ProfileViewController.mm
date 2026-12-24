@@ -206,7 +206,9 @@
     _name_label.text = _name;
     _name_label.textAlignment = NSTextAlignmentCenter;
     _name_label.userInteractionEnabled = NO;
-    _name_label.font = [UIFont systemFontOfSize:14];
+    _name_label.font = [UIFont systemFontOfSize:13 weight:UIFontWeightRegular];
+    _name_label.adjustsFontSizeToFitWidth = YES;
+    _name_label.minimumScaleFactor = 0.75;
     
     [self addSubview:_count_label];
     [self addSubview:_name_label];
@@ -259,24 +261,25 @@
 -(void)setup {
     _stats_stack_view = [UIStackView new];
     _stats_stack_view.axis = UILayoutConstraintAxisHorizontal;
-    _stats_stack_view.distribution = UIStackViewDistributionEqualSpacing;
+    _stats_stack_view.distribution = UIStackViewDistributionFillEqually;
+    _stats_stack_view.spacing = 8;
     _stats_stack_view.alignment = UIStackViewAlignmentFill;
     
     _comment_count_stat_button = [[ProfileStatsButton alloc] initWithName:NSLocalizedString(@"app.profile.stats_block.comment_count.name", "")];
     [_comment_count_stat_button addTarget:self action:@selector(onCommentsStatButtonPressed:) forControlEvents:UIControlEventTouchUpInside];
-    _comment_count_stat_button.layer.cornerRadius = 8;
+    _comment_count_stat_button.layer.cornerRadius = 12;
     
     _video_count_stat_button = [[ProfileStatsButton alloc] initWithName:NSLocalizedString(@"app.profile.stats_block.video_count.name", "")];
     [_video_count_stat_button addTarget:self action:@selector(onVideosStatButtonPressed:) forControlEvents:UIControlEventTouchUpInside];
-    _video_count_stat_button.layer.cornerRadius = 8;
+    _video_count_stat_button.layer.cornerRadius = 12;
     
     _collection_count_stat_button = [[ProfileStatsButton alloc] initWithName:NSLocalizedString(@"app.profile.stats_block.collection_count.name", "")];
     [_collection_count_stat_button addTarget:self action:@selector(onCollectionsStatButtonPressed:) forControlEvents:UIControlEventTouchUpInside];
-    _collection_count_stat_button.layer.cornerRadius = 8;
+    _collection_count_stat_button.layer.cornerRadius = 12;
     
     _friend_count_stat_button = [[ProfileStatsButton alloc] initWithName:NSLocalizedString(@"app.profile.stats_block.friend_count.name", "")];
     [_friend_count_stat_button addTarget:self action:@selector(onFriendsStatButtonPressed:) forControlEvents:UIControlEventTouchUpInside];
-    _friend_count_stat_button.layer.cornerRadius = 8;
+    _friend_count_stat_button.layer.cornerRadius = 12;
     
     [self addSubview:_stats_stack_view];
     [_stats_stack_view addArrangedSubview:_comment_count_stat_button];

@@ -49,7 +49,12 @@
     }]];
     
     [self addChildViewController:_content_view_controller];
-    self.navigationItem.titleView = _search_bar;
+    UIView* search_container = [[UIView alloc] initWithFrame:CGRectMake(0, 0, MAX(self.view.bounds.size.width - 120, 180), 44)];
+    search_container.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+    _search_bar.frame = search_container.bounds;
+    _search_bar.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    [search_container addSubview:_search_bar];
+    self.navigationItem.titleView = search_container;
     [self.view addSubview:_content_view_controller.view];
     
     _content_view_controller.view.translatesAutoresizingMaskIntoConstraints = NO;
