@@ -260,6 +260,8 @@
 "app.settings.help.name" = "Помощь";
 "app.settings.rules.name" = "Правила";
 
+"app.settings.about.footer" = "anibook — неофициальная переделка AniAnglia с интерфейсом в стиле Anixart.\nИсходный код AniAnglia распространяется по лицензии MIT.";
+
 /* APPEARANCE SETTINGS */
 "app.settings.appearance.theme" = "Тема";
 "app.settings.appearance.theme.dark" = "Тёмная";

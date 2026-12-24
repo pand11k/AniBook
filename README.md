@@ -6,6 +6,9 @@
 
 <p align="center">
   anibook — неофициальный iOS-клиент Anixart с тёмной темой оформления.
+  <br> Является переделкой (форком) приложения
+  <a href="https://github.com/AnAgTeam/AniAnglia">AniAnglia</a>
+  с переработанным интерфейсом в стиле Anixart.
   <br> Исходный код открыт, сборка выполняется автоматически через GitHub Actions.
 </p>
 
@@ -48,4 +51,11 @@ git clone https://github.com/slava3435hih/anibook.git
 
 <p align="center">
   Автор: <a href="https://github.com/slava3435hih">slava3435hih</a>
+</p>
+
+---
+
+<h2 align="center">Благодарности</h2>
+<p align="center">
+  Проект основан на исходном коде AniAnglia (автор Toilettrauma, лицензия MIT).
 </p>

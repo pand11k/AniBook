@@ -87,6 +87,8 @@
     switch (section) {
         case 2:
             return NSLocalizedString(@"app.settings.alternative_connection.footer", "");
+        case 3:
+            return NSLocalizedString(@"app.settings.about.footer", "");
     }
     return nil;
 }
