@@ -50,6 +50,7 @@
     
     _show_all_button = [UIButton new];
     [_show_all_button setTitle:NSLocalizedString(@"app.common.named_section.show_all", "") forState:UIControlStateNormal];
+    _show_all_button.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightMedium];
     [_show_all_button addTarget:self action:@selector(onShowAllButtonPressed:) forControlEvents:UIControlEventTouchUpInside];
     
     [self addSubview:_name_label];

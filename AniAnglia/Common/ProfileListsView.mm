@@ -299,11 +299,11 @@
 }
 -(void)setupLayout {
     _total_indicator_view.backgroundColor = [AppColorProvider foregroundColor1];
-    _watching_indicator_view.backgroundColor = [UIColor systemIndigoColor];
-    _plan_indicator_view.backgroundColor = [UIColor systemYellowColor];
-    _watched_indicator_view.backgroundColor = [UIColor systemGreenColor];
-    _holdon_indicator_view.backgroundColor = [UIColor systemPurpleColor];
-    _dropped_indicator_view.backgroundColor = [UIColor systemRedColor];
+    _watching_indicator_view.backgroundColor = [self.class getColorForListStatus:anixart::Profile::ListStatus::Watching];
+    _plan_indicator_view.backgroundColor = [self.class getColorForListStatus:anixart::Profile::ListStatus::Plan];
+    _watched_indicator_view.backgroundColor = [self.class getColorForListStatus:anixart::Profile::ListStatus::Watched];
+    _holdon_indicator_view.backgroundColor = [self.class getColorForListStatus:anixart::Profile::ListStatus::HoldOn];
+    _dropped_indicator_view.backgroundColor = [self.class getColorForListStatus:anixart::Profile::ListStatus::Dropped];
 }
 
 -(ProfileListLegendView*)makeListLegendWithList:(anixart::Profile::ListStatus)list count:(int64_t)count {

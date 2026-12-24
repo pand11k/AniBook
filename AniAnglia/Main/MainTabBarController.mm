@@ -200,7 +200,9 @@
     _profile_search_view_controller.data_source = self;
     _profile_search_view_controller.delegate = self;
     _profile_search_view_controller.search_bar_placeholder = NSLocalizedString(@"app.profile.search.placeholder", "");
-    _profile_search_view_controller.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"gear"] style:UIBarButtonItemStylePlain target:self action:@selector(onSettingsBarButtonPressed:)];
+    UIBarButtonItem* settings_button = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"gearshape"] style:UIBarButtonItemStylePlain target:self action:@selector(onSettingsBarButtonPressed:)];
+    settings_button.tintColor = [AppColorProvider textSecondaryColor];
+    _profile_search_view_controller.navigationItem.rightBarButtonItem = settings_button;
     
     _main_nav_controller = [[UINavigationController alloc] initWithRootViewController:_main_search_view_controller];
     _discover_nav_controller = [[UINavigationController alloc] initWithRootViewController:_discover_search_view_controller];
@@ -277,21 +279,40 @@
     }
 }
 
+-(void)updateTabBarIndicator {
+    UIView* capsule = [self.tabBar viewWithTag:0x414E4958];
+    UIView* indicator = [self.tabBar viewWithTag:0x414E4959];
+    if (!capsule || !indicator) return;
+    CGFloat safe_bottom = self.tabBar.safeAreaInsets.bottom;
+    CGFloat content_height = self.tabBar.bounds.size.height - safe_bottom;
+    CGFloat height = MAX(content_height - 4.0, 38.0);
+    NSUInteger count = self.viewControllers.count;
+    NSUInteger index = MIN(self.selectedIndex, count > 0 ? count - 1 : 0);
+    CGFloat slot_width = self.tabBar.bounds.size.width / MAX(count, 1);
+    CGFloat pill_width = 54.0;
+    indicator.frame = CGRectMake(slot_width * (index + 0.5) - pill_width / 2.0,
+                                 capsule.frame.origin.y + (height - 28.0) / 2.0,
+                                 pill_width, 28.0);
+}
+
 -(void)tabBarController:(UITabBarController*)tab_bar_controller didSelectViewController:(UIViewController*)view_controller {
     [self.view setNeedsLayout];
     [self.view layoutIfNeeded];
+    [self updateTabBarIndicator];
 }
 
 -(void)setSelectedIndex:(NSUInteger)selected_index {
     [super setSelectedIndex:selected_index];
     [self.view setNeedsLayout];
     [self.view layoutIfNeeded];
+    [self updateTabBarIndicator];
 }
 
 -(void)setSelectedViewController:(UIViewController*)selected_view_controller {
     [super setSelectedViewController:selected_view_controller];
     [self.view setNeedsLayout];
     [self.view layoutIfNeeded];
+    [self updateTabBarIndicator];
 }
 
 -(void)viewDidLayoutSubviews {
@@ -303,16 +324,7 @@
     CGFloat height = MAX(content_height - 4.0, 38.0);
     capsule.frame = CGRectMake(12.0, 2.0, self.tabBar.bounds.size.width - 24.0, height);
     capsule.layer.cornerRadius = height / 2.0;
-    UIView* indicator = [self.tabBar viewWithTag:0x414E4959];
-    if (indicator) {
-        NSUInteger count = self.viewControllers.count;
-        NSUInteger index = MIN(self.selectedIndex, count > 0 ? count - 1 : 0);
-        CGFloat slot_width = self.tabBar.bounds.size.width / MAX(count, 1);
-        CGFloat pill_width = 54.0;
-        indicator.frame = CGRectMake(slot_width * (index + 0.5) - pill_width / 2.0,
-                                     capsule.frame.origin.y + (height - 28.0) / 2.0,
-                                     pill_width, 28.0);
-    }
+    [self updateTabBarIndicator];
 }
 
 

@@ -207,6 +207,7 @@
     _name_label.textAlignment = NSTextAlignmentCenter;
     _name_label.userInteractionEnabled = NO;
     _name_label.font = [UIFont systemFontOfSize:13 weight:UIFontWeightRegular];
+    _count_label.font = [UIFont systemFontOfSize:18 weight:UIFontWeightSemibold];
     _name_label.adjustsFontSizeToFitWidth = YES;
     _name_label.minimumScaleFactor = 0.75;
     
@@ -856,17 +857,24 @@ static size_t PROFILE_WATCH_DYNAMICS_COLLECTION_VIEW_HEIGHT = 200;
     
     _avatar_image_view = [LoadableImageView new];
     _avatar_image_view.clipsToBounds = YES;
-    _avatar_image_view.layer.cornerRadius = 40;
+    _avatar_image_view.layer.cornerRadius = 48;
+    _avatar_image_view.layer.borderWidth = 2.0;
+    _avatar_image_view.layer.borderColor = [AppColorProvider foregroundColor2].CGColor;
     
     _username_label = [UILabel new];
+    _username_label.font = [UIFont systemFontOfSize:22 weight:UIFontWeightBold];
+    _username_label.textAlignment = NSTextAlignmentCenter;
     
     _custom_status_label = [UILabel new];
     _custom_status_label.numberOfLines = 0;
     _custom_status_label.textAlignment = NSTextAlignmentCenter;
+    _custom_status_label.font = [UIFont systemFontOfSize:15 weight:UIFontWeightRegular];
     
     NSMutableArray<NSLayoutConstraint*>* optional_constraints = [NSMutableArray arrayWithCapacity:3];
     
     _status_label = [UILabel new];
+    _status_label.font = [UIFont systemFontOfSize:14 weight:UIFontWeightRegular];
+    _status_label.textAlignment = NSTextAlignmentCenter;
     
     _stats_view = [ProfileStatsBlockView new];
     _stats_view.delegate = self;
@@ -931,8 +939,8 @@ static size_t PROFILE_WATCH_DYNAMICS_COLLECTION_VIEW_HEIGHT = 200;
         [_content_stack_view.widthAnchor constraintEqualToAnchor:_scroll_view.widthAnchor],
         [_content_stack_view.bottomAnchor constraintEqualToAnchor:_scroll_view.bottomAnchor],
         
-        [_avatar_image_view.heightAnchor constraintEqualToConstant:80],
-        [_avatar_image_view.widthAnchor constraintEqualToConstant:80],
+        [_avatar_image_view.heightAnchor constraintEqualToConstant:96],
+        [_avatar_image_view.widthAnchor constraintEqualToConstant:96],
         
         [_roles_view.heightAnchor constraintEqualToConstant:60],
         [_roles_view.widthAnchor constraintEqualToAnchor:_content_stack_view.layoutMarginsGuide.widthAnchor],
