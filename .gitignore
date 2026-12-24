@@ -1,4 +1,4 @@
 xcuserdata/
-/AniBook/Libraries/libtorrent/libtorrent.xcframework/ios-arm64/torrent-rasterbar.a
-/AniBook/Libraries/libtorrent/libtorrent.xcframework/ios-arm64_x86_64-simulator/torrent-rasterbar.a
+/anibook/Libraries/libtorrent/libtorrent.xcframework/ios-arm64/torrent-rasterbar.a
+/anibook/Libraries/libtorrent/libtorrent.xcframework/ios-arm64_x86_64-simulator/torrent-rasterbar.a
 .DS_Store

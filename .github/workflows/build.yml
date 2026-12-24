@@ -21,8 +21,8 @@ jobs:
 
       - name: Build project
         run: |
-          xcodebuild -project AniBook.xcodeproj \
-            -scheme AniBook \
+          xcodebuild -project anibook.xcodeproj \
+            -scheme anibook \
             -configuration Release \
             -sdk iphoneos \
             -derivedDataPath build \
@@ -48,14 +48,14 @@ jobs:
           APP_NAME=$(basename "$APP_PATH")
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/
-          zip -r AniBook.ipa Payload
+          zip -r anibook.ipa Payload
           rm -rf Payload
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AniBook-${{ matrix.runner }}.ipa
-          path: AniBook.ipa
+          name: anibook-${{ matrix.runner }}.ipa
+          path: anibook.ipa
           retention-days: 7
 
   release:
@@ -68,24 +68,24 @@ jobs:
       - name: Download IPA artifacts
         uses: actions/download-artifact@v4
         with:
-          pattern: AniBook-*.ipa
+          pattern: anibook-*.ipa
           path: artifacts
 
       - name: Prepare IPA
         run: |
           mkdir -p release
-          IPA=$(find artifacts -name 'AniBook.ipa' -type f | head -n 1)
+          IPA=$(find artifacts -name 'anibook.ipa' -type f | head -n 1)
           if [ -z "$IPA" ]; then
             echo "IPA not found"
             exit 1
           fi
-          cp "$IPA" release/AniBook.ipa
+          cp "$IPA" release/anibook.ipa
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: AniBook
-          body: "Автоматическая сборка AniBook"
-          files: release/AniBook.ipa
+          name: anibook
+          body: "Автоматическая сборка anibook"
+          files: release/anibook.ipa
           make_latest: true

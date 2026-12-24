@@ -2,10 +2,10 @@
   <a href="#"><img width="100px" height="100px" src="repo/app_icon.jpg"></a>
 </p>
 
-<h1 align="center">AniBook</h1>
+<h1 align="center">anibook</h1>
 
 <p align="center">
-  AniBook — неофициальный iOS-клиент Anixart с тёмной темой оформления.
+  anibook — неофициальный iOS-клиент Anixart с тёмной темой оформления.
   <br> Исходный код открыт, сборка выполняется автоматически через GitHub Actions.
 </p>
 
@@ -32,8 +32,8 @@
 </p>
 
 ```bash
-git clone https://github.com/slava3435hih/AniBook.git
-# Откройте AniBook.xcodeproj в Xcode и соберите схему AniBook.
+git clone https://github.com/slava3435hih/anibook.git
+# Откройте anibook.xcodeproj в Xcode и соберите схему anibook.
 ```
 
 <h2 align="center">Возможности</h2>
