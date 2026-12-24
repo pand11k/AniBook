@@ -382,4 +382,4 @@
 "app.bookmarks.total" = "%ld total";
 "app.bookmarks.sort.added" = "By added";
 "app.bookmarks.sort.title" = "By title";
-"app.feed.friends_count" = "friends";
+"app.feed.friends_count" = "%d friends";
