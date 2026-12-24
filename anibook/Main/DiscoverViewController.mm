@@ -217,7 +217,7 @@
 @property(nonatomic, retain) UICollectionView* banner_collection;
 @property(nonatomic, retain) AniReleasesGridViewController* watching_grid;
 @property(nonatomic, retain) AniReleasesGridViewController* discussing_grid;
-@property(nonatomic, retain) AniReleasesGridViewController* new_grid;
+@property(nonatomic, retain) AniReleasesGridViewController* recommend_grid;
 @end
 
 @implementation DiscoverViewController {
@@ -304,10 +304,10 @@
     [_discussing_grid didMoveToParentViewController:self];
 
     [_content_stack addArrangedSubview:[self makeSectionHeaderWithTitle:@"Рекомендации" showAll:NO tag:0]];
-    _new_grid = [[AniReleasesGridViewController alloc] initWithAxis:UICollectionViewScrollDirectionHorizontal itemWidth:132 itemHeight:252];
-    [self addChildViewController:_new_grid];
-    [_content_stack addArrangedSubview:_new_grid.view];
-    [_new_grid didMoveToParentViewController:self];
+    _recommend_grid = [[AniReleasesGridViewController alloc] initWithAxis:UICollectionViewScrollDirectionHorizontal itemWidth:132 itemHeight:252];
+    [self addChildViewController:_recommend_grid];
+    [_content_stack addArrangedSubview:_recommend_grid.view];
+    [_recommend_grid didMoveToParentViewController:self];
 }
 
 -(UIView*)makeSectionHeaderWithTitle:(NSString*)title showAll:(BOOL)show_all tag:(NSInteger)tag {
@@ -348,7 +348,7 @@
     _banner_collection.translatesAutoresizingMaskIntoConstraints = NO;
     _watching_grid.view.translatesAutoresizingMaskIntoConstraints = NO;
     _discussing_grid.view.translatesAutoresizingMaskIntoConstraints = NO;
-    _new_grid.view.translatesAutoresizingMaskIntoConstraints = NO;
+    _recommend_grid.view.translatesAutoresizingMaskIntoConstraints = NO;
     [NSLayoutConstraint activateConstraints:@[
         [_top_bar.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor],
         [_top_bar.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
@@ -368,7 +368,7 @@
         [_banner_collection.heightAnchor constraintEqualToConstant:162],
         [_watching_grid.view.heightAnchor constraintEqualToConstant:252],
         [_discussing_grid.view.heightAnchor constraintEqualToConstant:252],
-        [_new_grid.view.heightAnchor constraintEqualToConstant:252]
+        [_recommend_grid.view.heightAnchor constraintEqualToConstant:252]
     ]];
 }
 -(void)viewDidLayoutSubviews {
@@ -382,13 +382,15 @@
         new_items = api->search().interesting()->get();
         return YES;
     } withUICompletion:^{
-        weak_self->_interesting_arr = std::move(new_items);
-        [weak_self.banner_collection reloadData];
+        DiscoverViewController* strong_self = weak_self;
+        if (!strong_self) return;
+        strong_self->_interesting_arr = std::move(new_items);
+        [strong_self.banner_collection reloadData];
     }];
 
     [_watching_grid setPages:_api_proxy.api->search().currently_watching(0)];
     [_discussing_grid setPages:_api_proxy.api->search().discussing()];
-    [_new_grid setPages:_api_proxy.api->search().recomendations(0)];
+    [_recommend_grid setPages:_api_proxy.api->search().recomendations(0)];
 }
 -(void)onShowAllTapped:(UIButton*)sender {
     if (sender.tag == 1) {
