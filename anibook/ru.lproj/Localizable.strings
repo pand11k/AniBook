@@ -382,3 +382,4 @@
 "app.bookmarks.total" = "%ld всего";
 "app.bookmarks.sort.added" = "По добавлению";
 "app.bookmarks.sort.title" = "По названию";
+"app.feed.friends_count" = "друзей";

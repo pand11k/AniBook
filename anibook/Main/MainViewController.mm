@@ -81,6 +81,7 @@ anixart::FilterPages::UPtr construct_filter_request_pages(anixart::Api* api, con
         @"Онгоинги",
         @"Завершённые"
     ]];
+    _chips_view.showsContainer = YES;
     __weak auto weak_self = self;
     _chips_view.onSelectionChanged = ^(NSInteger index) {
         weak_self.selected_chip = index;
@@ -185,9 +186,9 @@ anixart::FilterPages::UPtr construct_filter_request_pages(anixart::Api* api, con
         [_top_bar.heightAnchor constraintEqualToConstant:52],
 
         [_chips_view.topAnchor constraintEqualToAnchor:_top_bar.bottomAnchor constant:2],
-        [_chips_view.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
-        [_chips_view.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
-        [_chips_view.heightAnchor constraintEqualToConstant:40],
+        [_chips_view.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],
+        [_chips_view.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
+        [_chips_view.heightAnchor constraintEqualToConstant:46],
 
         [_promo_card.topAnchor constraintEqualToAnchor:_chips_view.bottomAnchor constant:8],
         [_promo_card.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],

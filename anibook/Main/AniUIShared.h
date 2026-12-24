@@ -43,6 +43,7 @@ UIImage* AniSymbol(NSString* name, CGFloat size, UIImageSymbolWeight weight);
 @interface AniChipsView : UIView
 @property(nonatomic, copy) void(^onSelectionChanged)(NSInteger index);
 @property(nonatomic) NSInteger selectedIndex;
+@property(nonatomic) BOOL showsContainer;
 -(instancetype)initWithTitles:(NSArray<NSString*>*)titles;
 -(void)setTitles:(NSArray<NSString*>*)titles;
 -(void)setSelectedIndex:(NSInteger)selectedIndex animated:(BOOL)animated;

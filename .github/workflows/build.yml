@@ -84,6 +84,14 @@ jobs:
           name: anibook beta 0.2
           path: artifacts
 
+      - name: Remove old release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for name in $(gh release view latest --json assets --jq '.assets[].name' 2>/dev/null); do
+            gh release delete-asset latest "$name" -y || true
+          done
+
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:

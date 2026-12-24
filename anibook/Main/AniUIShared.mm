@@ -178,6 +178,7 @@ UIImage* AniSymbol(NSString* name, CGFloat size, UIImageSymbolWeight weight) {
 @property(nonatomic, retain) UIStackView* stack_view;
 @property(nonatomic, retain) NSArray<UIButton*>* buttons;
 @property(nonatomic, retain) NSArray<NSString*>* titles;
+@property(nonatomic, retain) UIView* container_view;
 @end
 
 @implementation AniChipsView
@@ -192,6 +193,15 @@ UIImage* AniSymbol(NSString* name, CGFloat size, UIImageSymbolWeight weight) {
 }
 -(void)setup {
     self.backgroundColor = [UIColor clearColor];
+    _container_view = [UIView new];
+    _container_view.backgroundColor = AniCardColor();
+    _container_view.layer.shadowColor = [UIColor blackColor].CGColor;
+    _container_view.layer.shadowOpacity = 0.08;
+    _container_view.layer.shadowRadius = 12;
+    _container_view.layer.shadowOffset = CGSizeMake(0, 3);
+    _container_view.hidden = YES;
+    [self addSubview:_container_view];
+
     _scroll_view = [UIScrollView new];
     _scroll_view.showsHorizontalScrollIndicator = NO;
     _scroll_view.contentInset = UIEdgeInsetsMake(0, 16, 0, 16);
@@ -204,9 +214,14 @@ UIImage* AniSymbol(NSString* name, CGFloat size, UIImageSymbolWeight weight) {
     [self addSubview:_scroll_view];
     [_scroll_view addSubview:_stack_view];
 
+    _container_view.translatesAutoresizingMaskIntoConstraints = NO;
     _scroll_view.translatesAutoresizingMaskIntoConstraints = NO;
     _stack_view.translatesAutoresizingMaskIntoConstraints = NO;
     [NSLayoutConstraint activateConstraints:@[
+        [_container_view.topAnchor constraintEqualToAnchor:self.topAnchor],
+        [_container_view.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
+        [_container_view.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
+        [_container_view.bottomAnchor constraintEqualToAnchor:self.bottomAnchor],
         [_scroll_view.topAnchor constraintEqualToAnchor:self.topAnchor],
         [_scroll_view.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
         [_scroll_view.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
@@ -218,6 +233,15 @@ UIImage* AniSymbol(NSString* name, CGFloat size, UIImageSymbolWeight weight) {
         [_stack_view.bottomAnchor constraintEqualToAnchor:_scroll_view.contentLayoutGuide.bottomAnchor],
         [_stack_view.heightAnchor constraintEqualToAnchor:_scroll_view.frameLayoutGuide.heightAnchor]
     ]];
+}
+-(void)setShowsContainer:(BOOL)shows_container {
+    _showsContainer = shows_container;
+    _container_view.hidden = !shows_container;
+    _scroll_view.contentInset = shows_container ? UIEdgeInsetsMake(0, 8, 0, 8) : UIEdgeInsetsMake(0, 16, 0, 16);
+}
+-(void)layoutSubviews {
+    [super layoutSubviews];
+    _container_view.layer.cornerRadius = self.bounds.size.height / 2.0;
 }
 -(void)setTitles:(NSArray<NSString*>*)titles {
     _titles = titles;

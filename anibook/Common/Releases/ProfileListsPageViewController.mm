@@ -46,7 +46,7 @@
     _is_my_profile = profile_id == [[AppDataController sharedInstance] getMyProfileID];
     _api_proxy = [LibanixartApi sharedInstance];
     // 0 Коллекции, 1 История, 2 Избранное, 3 Смотрю, 4 В планах, 5 Просмотрено, 6 Отложено, 7 Брошено
-    _selected_list_index = 3;
+    _selected_list_index = 2;
     return self;
 }
 
@@ -76,6 +76,7 @@
     [self.view addSubview:_top_bar];
 
     _chips_view = [[AniChipsView alloc] initWithTitles:[self listTitles]];
+    _chips_view.showsContainer = YES;
     __weak auto weak_self = self;
     _chips_view.onSelectionChanged = ^(NSInteger index) {
         [weak_self onChipSelected:index];
@@ -147,9 +148,9 @@
         [_top_bar.heightAnchor constraintEqualToConstant:52],
 
         [_chips_view.topAnchor constraintEqualToAnchor:_top_bar.bottomAnchor constant:2],
-        [_chips_view.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
-        [_chips_view.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
-        [_chips_view.heightAnchor constraintEqualToConstant:40],
+        [_chips_view.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],
+        [_chips_view.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
+        [_chips_view.heightAnchor constraintEqualToConstant:46],
 
         [_count_label.topAnchor constraintEqualToAnchor:_chips_view.bottomAnchor constant:8],
         [_count_label.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],
