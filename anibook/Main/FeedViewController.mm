@@ -218,7 +218,7 @@
     search_button.tintColor = [UIColor whiteColor];
     search_button.backgroundColor = [[UIColor blackColor] colorWithAlphaComponent:0.22];
     search_button.layer.cornerRadius = 19;
-    [search_button addTarget:self action:@selector(onSearchTapped) forControlEvents:UIControlEventTouchUpInside];
+    [search_button addTarget:self action:@selector(onSearchButtonTapped) forControlEvents:UIControlEventTouchUpInside];
     [_cover_view addSubview:search_button];
     search_button.translatesAutoresizingMaskIntoConstraints = NO;
     [NSLayoutConstraint activateConstraints:@[
@@ -467,11 +467,11 @@
     _legend_stack.spacing = 6;
     [lists_card addSubview:_legend_stack];
     for (NSNumber* status_number in @[
-        @(anixart::Profile::ListStatus::Watching),
-        @(anixart::Profile::ListStatus::Plan),
-        @(anixart::Profile::ListStatus::Watched),
-        @(anixart::Profile::ListStatus::HoldOn),
-        @(anixart::Profile::ListStatus::Dropped)
+        @((NSInteger)anixart::Profile::ListStatus::Watching),
+        @((NSInteger)anixart::Profile::ListStatus::Plan),
+        @((NSInteger)anixart::Profile::ListStatus::Watched),
+        @((NSInteger)anixart::Profile::ListStatus::HoldOn),
+        @((NSInteger)anixart::Profile::ListStatus::Dropped)
     ]) {
         [_legend_stack addArrangedSubview:[self makeLegendRowForStatus:(anixart::Profile::ListStatus)status_number.integerValue]];
     }
@@ -517,7 +517,7 @@
     return wrapper;
 }
 
--(UIView*)makeStatRowWithTitle:(NSString*)title value_label:(UILabel**)out_value_label {
+-(UIView*)makeStatRowWithTitle:(NSString*)title value_label:(UILabel* __strong*)out_value_label {
     UIView* row = [UIView new];
     UILabel* title_label = [UILabel new];
     title_label.text = title;
@@ -706,7 +706,7 @@
     }
 }
 
--(void)onSearchTapped {
+-(void)onSearchButtonTapped {
     if (_onSearchTapped) _onSearchTapped();
 }
 -(void)onFriendsTapped {

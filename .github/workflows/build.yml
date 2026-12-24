@@ -62,14 +62,14 @@ jobs:
           APP_PATH="${{ steps.locate_app.outputs.app_path }}"
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/
-          zip -r anibook.ipa Payload
+          zip -r "anibook beta 0.2.ipa" Payload
           rm -rf Payload
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: anibook.ipa
-          path: anibook.ipa
+          name: anibook beta 0.2
+          path: "anibook beta 0.2.ipa"
           retention-days: 7
 
   release:
@@ -81,14 +81,14 @@ jobs:
       - name: Download IPA artifact
         uses: actions/download-artifact@v4
         with:
-          name: anibook.ipa
+          name: anibook beta 0.2
           path: artifacts
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: anibook
-          body: "Автоматическая сборка anibook"
-          files: artifacts/anibook.ipa
+          name: anibook beta 0.2
+          body: "Автоматическая сборка anibook beta 0.2"
+          files: "artifacts/anibook beta 0.2.ipa"
           make_latest: true
