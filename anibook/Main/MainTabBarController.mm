@@ -18,6 +18,7 @@
 #import "AppDataController.h"
 #import "ReleasesViewController.h"
 #import "ReleasesHistoryTableViewController.h"
+#import "ReleasesSearchHistoryTableViewController.h"
 #import "ProfilesTableViewController.h"
 #import "AniUIShared.h"
 
