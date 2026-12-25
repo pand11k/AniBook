@@ -13,8 +13,16 @@
 #import "LibanixartApi.h"
 #import "StringCvt.h"
 
-@interface PlayerViewController : AVPlayerViewController
+static NSString* const kAniPlayerRewindTimeKey = @"selected_player_rewind_time";
 
+static NSInteger AniPlayerRewindTimeSeconds(void) {
+    NSInteger value = [[NSUserDefaults standardUserDefaults] integerForKey:kAniPlayerRewindTimeKey];
+    if (value < 5) value = 85;
+    return value;
+}
+
+@interface PlayerViewController : AVPlayerViewController
+@property(nonatomic, retain) UIButton* skip_opening_button;
 @end
 
 @interface PlayerController ()
@@ -49,6 +57,57 @@ std::string choose_quality(const std::unordered_map<std::string, std::string>& q
 }
 
 @implementation PlayerViewController
+
+-(void)viewDidAppear:(BOOL)animated {
+    [super viewDidAppear:animated];
+    [self setupSkipOpeningButton];
+}
+
+-(void)setupSkipOpeningButton {
+    if (self.skip_opening_button) return;
+    UIView* overlay = self.contentOverlayView;
+    if (!overlay) return;
+    UIButton* button = [UIButton buttonWithType:UIButtonTypeSystem];
+    UIButtonConfiguration* config = [UIButtonConfiguration plainButtonConfiguration];
+    config.image = [UIImage systemImageNamed:@"goforward" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:14 weight:UIImageSymbolWeightSemibold]];
+    config.title = NSLocalizedString(@"app.player.skip_opening", @"");
+    config.imagePadding = 6;
+    config.imagePlacement = NSDirectionalRectEdgeLeading;
+    config.baseForegroundColor = [UIColor whiteColor];
+    config.background.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.6];
+    config.background.cornerRadius = 19;
+    config.contentInsets = NSDirectionalEdgeInsetsMake(8, 12, 8, 12);
+    config.titleTextAttributesTransformer = ^NSDictionary<NSAttributedStringKey,id>*(NSDictionary<NSAttributedStringKey,id>* incoming) {
+        NSMutableDictionary* outgoing = [incoming mutableCopy];
+        outgoing[NSFontAttributeName] = [UIFont systemFontOfSize:14 weight:UIFontWeightSemibold];
+        return outgoing;
+    };
+    button.configuration = config;
+    button.translatesAutoresizingMaskIntoConstraints = NO;
+    [button addTarget:self action:@selector(onSkipOpeningTapped) forControlEvents:UIControlEventTouchUpInside];
+    [overlay addSubview:button];
+    [NSLayoutConstraint activateConstraints:@[
+        [button.trailingAnchor constraintEqualToAnchor:overlay.trailingAnchor constant:-16],
+        [button.topAnchor constraintEqualToAnchor:overlay.topAnchor constant:64]
+    ]];
+    self.skip_opening_button = button;
+}
+
+-(void)onSkipOpeningTapped {
+    AVPlayer* player = self.player;
+    if (!player) return;
+    double current = CMTimeGetSeconds(player.currentTime);
+    if (isnan(current) || !isfinite(current)) current = 0.0;
+    double target = current + (double)AniPlayerRewindTimeSeconds();
+    AVPlayerItem* item = player.currentItem;
+    if (item) {
+        double duration = CMTimeGetSeconds(item.duration);
+        if (!isnan(duration) && isfinite(duration) && duration > 0.0) {
+            target = MIN(target, MAX(0.0, duration - 1.0));
+        }
+    }
+    [player seekToTime:CMTimeMakeWithSeconds(target, NSEC_PER_SEC) toleranceBefore:kCMTimeZero toleranceAfter:kCMTimeZero];
+}
 
 @end
 
@@ -135,6 +194,7 @@ std::string choose_quality(const std::unordered_map<std::string, std::string>& q
 
 -(void)runPlayer {
     _player_view_controller.player = [AVPlayer playerWithURL:_selected_stream_url];
+    [_player_view_controller setupSkipOpeningButton];
     AVURLAsset* asset = (AVURLAsset*)_player_view_controller.player.currentItem.asset;
     [_player_view_controller.player play];
     

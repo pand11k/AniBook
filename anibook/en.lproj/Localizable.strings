@@ -321,6 +321,12 @@
 "app.player.stream_not_found_error.title" = "Error";
 "app.player.stream_not_found_error.message" = "Unable to find a source for this episode.";
 "app.player.stream_not_found_error.default_action.text" = "OK";
+"app.common.save" = "Save";
+"app.player.skip_opening" = "Skip opening";
+"app.settings.playback.rewind_time" = "Opening rewind";
+"app.settings.playback.rewind_time_footer" = "How far the video seeks forward when you tap the skip opening button in the player. Default: 1 min 25 sec. Minimum: 5 seconds.";
+"app.settings.playback.rewind_time_hint" = "Enter rewind time in seconds (5 to 600)";
+"app.settings.playback.rewind_time_error" = "Enter a number from 5 to 600 seconds";
 
 /* SEARCH FILTER */
 "app.filter.multi_select.done" = "Done";

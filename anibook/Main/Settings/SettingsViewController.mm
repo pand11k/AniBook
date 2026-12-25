@@ -16,6 +16,97 @@
 #import "SettingsAppearanceViewController.h"
 #import "SettingsSecurityViewController.h"
 
+static NSString* const kAniSettingsRewindTimeKey = @"selected_player_rewind_time";
+
+static NSInteger AniSettingsRewindTime(void) {
+    NSInteger value = [[NSUserDefaults standardUserDefaults] integerForKey:kAniSettingsRewindTimeKey];
+    if (value < 5) value = 85;
+    return value;
+}
+
+static NSString* AniSettingsFormatRewindTime(NSInteger seconds) {
+    return [NSString stringWithFormat:@"%ld:%02ld", (long)(seconds / 60), (long)(seconds % 60)];
+}
+
+@interface SettingsPlaybackViewController : UIViewController <UITableViewDataSource, UITableViewDelegate>
+@property(nonatomic, retain) UITableView* table_view;
+@property(nonatomic) NSInteger rewind_time;
+@end
+
+@implementation SettingsPlaybackViewController
+
+-(void)viewDidLoad {
+    [super viewDidLoad];
+    self.title = NSLocalizedString(@"app.settings.playback.name", @"");
+    self.view.backgroundColor = [AppColorProvider backgroundColor];
+    _rewind_time = AniSettingsRewindTime();
+    _table_view = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStyleInsetGrouped];
+    _table_view.dataSource = self;
+    _table_view.delegate = self;
+    _table_view.backgroundColor = [AppColorProvider backgroundColor];
+    _table_view.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.view addSubview:_table_view];
+    [NSLayoutConstraint activateConstraints:@[
+        [_table_view.topAnchor constraintEqualToAnchor:self.view.topAnchor],
+        [_table_view.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [_table_view.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [_table_view.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor]
+    ]];
+}
+
+-(NSInteger)numberOfSectionsInTableView:(UITableView*)table_view {
+    return 1;
+}
+-(NSInteger)tableView:(UITableView*)table_view numberOfRowsInSection:(NSInteger)section {
+    return 1;
+}
+-(NSString*)tableView:(UITableView*)table_view titleForFooterInSection:(NSInteger)section {
+    return NSLocalizedString(@"app.settings.playback.rewind_time_footer", @"");
+}
+-(UITableViewCell*)tableView:(UITableView*)table_view cellForRowAtIndexPath:(NSIndexPath*)index_path {
+    UITableViewCell* cell = [table_view dequeueReusableCellWithIdentifier:@"playback_rewind_cell"];
+    if (!cell) {
+        cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:@"playback_rewind_cell"];
+    }
+    cell.textLabel.text = NSLocalizedString(@"app.settings.playback.rewind_time", @"");
+    cell.detailTextLabel.text = AniSettingsFormatRewindTime(_rewind_time);
+    cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+    return cell;
+}
+-(void)tableView:(UITableView*)table_view didSelectRowAtIndexPath:(NSIndexPath*)index_path {
+    [table_view deselectRowAtIndexPath:index_path animated:YES];
+    __weak SettingsPlaybackViewController* weak_self = self;
+    UIAlertController* alert = [UIAlertController alertControllerWithTitle:NSLocalizedString(@"app.settings.playback.rewind_time", @"") message:NSLocalizedString(@"app.settings.playback.rewind_time_hint", @"") preferredStyle:UIAlertControllerStyleAlert];
+    __weak UIAlertController* weak_alert = alert;
+    [alert addTextFieldWithConfigurationHandler:^(UITextField* text_field) {
+        text_field.keyboardType = UIKeyboardTypeNumberPad;
+        text_field.text = [NSString stringWithFormat:@"%ld", (long)self->_rewind_time];
+    }];
+    [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"app.common.cancel", @"") style:UIAlertActionStyleCancel handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"app.common.save", @"") style:UIAlertActionStyleDefault handler:^(UIAlertAction* action) {
+        SettingsPlaybackViewController* strong_self = weak_self;
+        if (!strong_self) return;
+        UIAlertController* strong_alert = weak_alert;
+        NSString* text = strong_alert.textFields.firstObject.text ?: @"";
+        NSInteger value = text.integerValue;
+        NSCharacterSet* non_digits = [[NSCharacterSet decimalDigitCharacterSet] invertedSet];
+        BOOL digits_only = text.length > 0 && [text rangeOfCharacterFromSet:non_digits].location == NSNotFound;
+        if (!digits_only || value < 5 || value > 600) {
+            UIAlertController* error_alert = [UIAlertController alertControllerWithTitle:NSLocalizedString(@"app.player.stream_not_found_error.title", @"") message:NSLocalizedString(@"app.settings.playback.rewind_time_error", @"") preferredStyle:UIAlertControllerStyleAlert];
+            [error_alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"app.player.stream_not_found_error.default_action.text", @"") style:UIAlertActionStyleDefault handler:nil]];
+            [strong_self presentViewController:error_alert animated:YES completion:nil];
+            return;
+        }
+        [[NSUserDefaults standardUserDefaults] setInteger:value forKey:kAniSettingsRewindTimeKey];
+        strong_self.rewind_time = value;
+        NSIndexPath* row = [NSIndexPath indexPathForRow:0 inSection:0];
+        [strong_self.table_view reloadRowsAtIndexPaths:@[row] withRowAnimation:UITableViewRowAnimationNone];
+    }]];
+    [self presentViewController:alert animated:YES completion:nil];
+}
+
+@end
+
 @interface SettingsViewController () <UITableViewDataSource, UITableViewDelegate>
 @property(nonatomic, strong) LibanixartApi* api_proxy;
 @property(nonatomic, strong) AppSettingsDataController* app_settings_controller;
@@ -199,6 +290,9 @@
         if (row == 0) {
             [self onAppearanceSelected];
         }
+        if (row == 3) {
+            [self onPlaybackSelected];
+        }
     }
 }
 
@@ -216,6 +310,9 @@
 }
 -(void)onAppearanceSelected {
     [self.navigationController pushViewController:[SettingsAppearanceViewController new] animated:YES];
+}
+-(void)onPlaybackSelected {
+    [self.navigationController pushViewController:[SettingsPlaybackViewController new] animated:YES];
 }
 
 -(void)onAlternativeConnectionSwitched:(BOOL)is_on {

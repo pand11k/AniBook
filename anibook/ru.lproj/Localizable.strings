@@ -321,6 +321,12 @@
 "app.player.stream_not_found_error.title" = "Ошибка";
 "app.player.stream_not_found_error.message" = "Не удалось найти источник для данной серии";
 "app.player.stream_not_found_error.default_action.text" = "ОК";
+"app.common.save" = "Сохранить";
+"app.player.skip_opening" = "Пропустить опенинг";
+"app.settings.playback.rewind_time" = "Перемотка опенинга";
+"app.settings.playback.rewind_time_footer" = "Время, на которое видео перематывается вперёд при нажатии кнопки «Пропустить опенинг» в плеере. По умолчанию — 1 мин 25 сек. Минимум — 5 секунд.";
+"app.settings.playback.rewind_time_hint" = "Введите время перемотки в секундах (от 5 до 600)";
+"app.settings.playback.rewind_time_error" = "Введите число от 5 до 600 секунд";
 
 /* SEARCH FILTER */
 "app.filter.multi_select.done" = "Готово";
