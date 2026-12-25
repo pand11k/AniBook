@@ -97,7 +97,7 @@ static void AniFeedExtractBody(anixart::Article::Ptr article, NSString* __autore
             } else if (auto* list = boost::get<anixart::ArticleListBlock::Ptr>(&block)) {
                 if (!*list) continue;
                 NSMutableArray<NSString*>* lines = [NSMutableArray array];
-                for (const std::string& item : (*list)->items) {
+                for (std::string& item : (*list)->items) {
                     NSString* text = TO_NSSTRING(item);
                     if (text.length > 0) [lines addObject:[@"• " stringByAppendingString:text]];
                 }
