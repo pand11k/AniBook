@@ -8,7 +8,7 @@
 #import <AVFoundation/AVFoundation.h>
 #import <AVKit/AVKit.h>
 #import <MediaPlayer/MediaPlayer.h>
-@import CoreMedia;
+#import <CoreMedia/CoreMedia.h>
 #import "PlayerViewController.h"
 #import "AppColor.h"
 #import "LibanixartApi.h"
