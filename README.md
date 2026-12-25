@@ -50,7 +50,7 @@ git clone https://github.com/slava3435hih/anibook.git
 ---
 
 <p align="center">
-  Автор: <a href="https://github.com/slava3435hih">slava3435hih</a>
+  Автор: <a href="https://github.com/pand11k">pand11k</a>
 </p>
 
 ---
