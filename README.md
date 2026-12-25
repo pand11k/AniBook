@@ -1,61 +1,107 @@
-<p align="center">
-  <a href="#"><img width="100px" height="100px" src="repo/app_icon.jpg"></a>
-</p>
+<div align="center">
+  <img src="https://github.com" alt="AniBook Logo" width="120" height="120" style="border-radius: 24px;" />
+  <h1>AniBook</h1>
+  <p><b>Неофициальный iOS-клиент Anixart с переработанным интерфейсом</b></p>
 
-<h1 align="center">anibook</h1>
+  <p>
+    <a href="https://github.com">
+      <img src="https://shields.io" alt="Latest Release" />
+    </a>
+    <a href="https://github.com">
+      <img src="https://shields.io" alt="Build Status" />
+    </a>
+    <a href="https://github.com">
+      <img src="https://shields.io" alt="Stars" />
+    </a>
+    <a href="https://github.com">
+      <img src="https://shields.io" alt="License" />
+    </a>
+  </p>
 
-<p align="center">
-  anibook — неофициальный iOS-клиент Anixart с тёмной темой оформления.
-  <br> Является переделкой (форком) приложения
-  <a href="https://github.com/AnAgTeam/AniAnglia">AniAnglia</a>
-  с переработанным интерфейсом в стиле Anixart.
-  <br> Исходный код открыт, сборка выполняется автоматически через GitHub Actions.
-</p>
+  <p>
+    <a href="#-возможности">Возможности</a> •
+    <a href="#-скриншоты">Скриншоты</a> •
+    <a href="#-скачать-и-установить">Установка</a> •
+    <a href="#-сборка-из-исходников">Сборка</a>
+  </p>
+</div>
 
 ---
 
-> [!WARNING]
-> При обнаружении багов или идей создайте Issue с подробным описанием проблемы.
+## 📱 О проекте
+
+**AniBook** — это лёгкий и современный iOS-клиент для платформы **Anixart**, выполненный в фирменной тёмной стилистике. Проект является форком приложения *AniAnglia* с полностью переработанным дизайном и улучшенным пользовательским опытом.
+
+> [!NOTE]
+> Исходный код полностью открыт, а `.ipa`-сборки компилируются автоматически через **GitHub Actions**.
 
 ---
 
-<h2 align="center">Скачать</h2>
-<p align="center">
-  Готовые сборки публикуются в разделе
-  <a href="../../releases/latest">Releases</a>, а также в артефактах
-  <a href="../../actions">Actions</a>.
-  <br><br>
-  Установка выполняется через TrollStore или Sideloadly.
-</p>
+## ✨ Возможности
 
-<h2 align="center">Сборка</h2>
-<p align="center">
-  Сборка запускается автоматически при пуше в <code>master</code> или вручную
-  через <b>Actions → Build iOS App → Run workflow</b>.
-</p>
+- **Каталог в стиле Anixart** — удобная сетка карточек тайтлов с быстрой навигацией.
+- **Умный поиск** — поиск по базе аниме-релизов и профилям других пользователей.
+- **Синхронизация списков** — управление закладками («Смотрю», «В планах», «Просмотрено» и др.) и выставление оценок.
+- **Личный профиль** — просмотр подробной статистики и активности аккаунта.
+- **Темы оформления** — полноценная поддержка тёмной и светлой тем iOS.
+
+---
+
+## 📸 Скриншоты
+
+<div align="center">
+  <!-- Замени ссылки ниже на свои скриншоты из папки repo/ -->
+  <img src="repo/screenshot1.png" width="24%" alt="Главная" />
+  <img src="repo/screenshot2.png" width="24%" alt="Страница тайтла" />
+  <img src="repo/screenshot3.png" width="24%" alt="Поиск" />
+  <img src="repo/screenshot4.png" width="24%" alt="Профиль" />
+</div>
+
+---
+
+## 📥 Скачать и установить
+
+Готовые `.ipa`-файлы доступны в разделе **[Releases](https://github.com)** или в артефактах последней успешной сборки во вкладке **[Actions](https://github.com)**.
+
+### Способы установки на iPhone / iPad:
+1. **[TrollStore](https://github.com)** *(рекомендуется, если поддерживает ваша версия iOS)* — постоянная установка без переподписи каждые 7 дней.
+2. **[Sideloadly](https://sideloadly.io)** или **AltStore / SideStore** — установка через ПК с помощью вашего Apple ID.
+
+---
+
+## 🛠 Сборка из исходников
+
+### Автоматическая (GitHub Actions)
+Сборка запускается автоматически при каждом пуше в ветку `master`. Также вы можете запустить её вручную:
+1. Перейдите во вкладку **Actions** → **Build iOS App**.
+2. Нажмите **Run workflow**.
+3. Скачайте готовый `.ipa` из блока **Artifacts** после завершения.
+
+### Локальная (через Xcode)
+Требуется macOS и установленный Xcode:
 
 ```bash
-git clone https://github.com/slava3435hih/anibook.git
-# Откройте anibook.xcodeproj в Xcode и соберите схему anibook.
+git clone https://github.com
+cd AniBook
+open anibook.xcodeproj
 ```
-
-<h2 align="center">Возможности</h2>
-
-- Каталог аниме с сеткой карточек в стиле Anixart
-- Поиск релизов и профилей
-- Списки просмотра и оценки
-- Профиль пользователя со статистикой
-- Тёмная и светлая темы
+Выберите целевое устройство или симулятор и запустите сборку схемы **`anibook`** (`Cmd + R`).
 
 ---
 
-<p align="center">
-  Автор: <a href="https://github.com/pand11k">pand11k</a>
-</p>
+## 🤝 Обратная связь и вклад
+
+Нашли баг или хотите предложить новую фичу? Создайте **[Issue](https://github.com)** с подробным описанием проблемы и приложите скриншоты, если это возможно.
 
 ---
 
-<h2 align="center">Благодарности</h2>
-<p align="center">
-  Проект основан на исходном коде AniAnglia (автор Toilettrauma, лицензия MIT).
-</p>
+## 🙏 Благодарности
+
+- **[Toilettrauma](https://github.com)** — за оригинальный проект [AniAnglia](https://github.com), послуживший основой (лицензия MIT).
+- Сообществу **Anixart**.
+
+---
+
+<div align="center">
+  Разработано <a href="https://github.com"><b>pand11k</b></a>
+</div>
