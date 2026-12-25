@@ -2,7 +2,7 @@
 //  FeedViewController.h
 //  anibook
 //
-//  Anixart-style "Лента" (own profile) tab.
+//  Anixart-style "Лента" tab: articles feed ("Моя лента" / "Свежее").
 //
 
 #ifndef FeedViewController_h

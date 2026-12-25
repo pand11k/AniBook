@@ -71,7 +71,7 @@ UIImage* AniSymbol(NSString* name, CGFloat size, UIImageSymbolWeight weight) {
     self.backgroundColor = [UIColor clearColor];
 
     _logo_button = [UIButton buttonWithType:UIButtonTypeCustom];
-    [_logo_button setImage:[UIImage imageNamed:@"LogoAnixart"] forState:UIControlStateNormal];
+    [_logo_button setImage:[UIImage imageNamed:@"LogoAnibook"] forState:UIControlStateNormal];
     _logo_button.imageView.contentMode = UIViewContentModeScaleAspectFit;
     [_logo_button addTarget:self action:@selector(onLogo) forControlEvents:UIControlEventTouchUpInside];
     [self addSubview:_logo_button];

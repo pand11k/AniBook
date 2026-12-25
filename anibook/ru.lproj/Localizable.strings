@@ -383,3 +383,11 @@
 "app.bookmarks.sort.added" = "По добавлению";
 "app.bookmarks.sort.title" = "По названию";
 "app.feed.friends_count" = "%d друзей";
+"app.feed.tab_title" = "Лента";
+"app.feed.title" = "Канал";
+"app.feed.my" = "Моя лента";
+"app.feed.latest" = "Свежее";
+"app.feed.subscribe" = "Подписаться";
+"app.feed.subscribed" = "Вы подписаны";
+"app.feed.empty" = "Пока нет записей";
+"app.feed.load_error" = "Не удалось загрузить ленту";

@@ -89,7 +89,7 @@
     // Logo
     UIView* logo_wrapper = [UIView new];
     UIImageView* logo_view = [UIImageView new];
-    logo_view.image = [UIImage imageNamed:@"LogoAnixart"];
+    logo_view.image = [UIImage imageNamed:@"LogoAnibook"];
     logo_view.contentMode = UIViewContentModeScaleAspectFit;
     logo_view.layer.cornerRadius = 24;
     logo_view.clipsToBounds = YES;

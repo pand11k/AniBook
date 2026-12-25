@@ -383,3 +383,11 @@
 "app.bookmarks.sort.added" = "By added";
 "app.bookmarks.sort.title" = "By title";
 "app.feed.friends_count" = "%d friends";
+"app.feed.tab_title" = "Feed";
+"app.feed.title" = "Channel";
+"app.feed.my" = "My feed";
+"app.feed.latest" = "Latest";
+"app.feed.subscribe" = "Subscribe";
+"app.feed.subscribed" = "Subscribed";
+"app.feed.empty" = "No posts yet";
+"app.feed.load_error" = "Failed to load feed";

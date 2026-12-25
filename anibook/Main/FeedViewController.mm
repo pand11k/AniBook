@@ -2,7 +2,7 @@
 //  FeedViewController.mm
 //  anibook
 //
-//  Anixart-style "Лента" (own profile) tab.
+//  Anixart-style "Лента" tab: articles feed ("Моя лента" / "Свежее").
 //
 
 #import <Foundation/Foundation.h>
@@ -11,139 +11,414 @@
 #import "AniUIShared.h"
 #import "LibanixartApi.h"
 #import "AppDataController.h"
-#import "SharedRunningData.h"
 #import "StringCvt.h"
 #import "TimeCvt.h"
-#import "LoadableView.h"
-#import "ProfileListsView.h"
-#import "ProfileListsPageViewController.h"
-#import "SettingsViewController.h"
-#import "ProfileFriendsViewController.h"
-#import "ReleasesViewController.h"
-#import "CollectionsCollectionViewController.h"
-#import "ReleaseViewController.h"
 
-@interface AniDonutView : UIView
-@property(nonatomic) NSInteger watching;
-@property(nonatomic) NSInteger plan;
-@property(nonatomic) NSInteger watched;
-@property(nonatomic) NSInteger holdon;
-@property(nonatomic) NSInteger dropped;
+#pragma mark - Helpers
+
+static UIColor* AniFeedVoteUpColor(void) {
+    return [UIColor colorWithRed:0x3f/255.0 green:0xa8/255.0 blue:0x5a/255.0 alpha:1.0];
+}
+static UIColor* AniFeedVoteDownColor(void) {
+    return [UIColor colorWithRed:0xe0/255.0 green:0x4b/255.0 blue:0x4b/255.0 alpha:1.0];
+}
+
+static void AniFeedApplyPill(UIButton* button, NSString* title, NSString* symbol, UIColor* background, UIColor* foreground, CGFloat font_size, CGFloat radius) {
+    UIButtonConfiguration* config = [UIButtonConfiguration plainButtonConfiguration];
+    config.title = title ?: @"";
+    if (symbol.length > 0) {
+        config.image = AniSymbol(symbol, 14, UIImageSymbolWeightSemibold);
+        config.imagePadding = 5;
+        config.imagePlacement = NSDirectionalRectEdgeLeading;
+    }
+    config.contentInsets = NSDirectionalEdgeInsetsMake(6, 10, 6, 10);
+    config.background.backgroundColor = background;
+    config.background.cornerRadius = radius;
+    config.baseForegroundColor = foreground;
+    UIFont* font = [UIFont systemFontOfSize:font_size weight:UIFontWeightSemibold];
+    config.titleTextAttributesTransformer = ^NSDictionary<NSAttributedStringKey, id>*(NSDictionary<NSAttributedStringKey, id>* incoming) {
+        NSMutableDictionary* outgoing = [incoming mutableCopy];
+        outgoing[NSFontAttributeName] = font;
+        return outgoing;
+    };
+    button.configuration = config;
+}
+
+static NSString* AniFeedFormatDate(anixart::TimestampPoint timestamp) {
+    NSDate* date = anix_time_point_to_nsdate(timestamp);
+    NSCalendar* calendar = [NSCalendar currentCalendar];
+    NSDateFormatter* formatter = [NSDateFormatter new];
+    formatter.locale = [NSLocale currentLocale];
+    if ([calendar isDateInToday:date]) {
+        formatter.dateFormat = @"HH:mm";
+    } else if ([calendar isDateInYesterday:date]) {
+        formatter.dateStyle = NSDateFormatterMediumStyle;
+        formatter.timeStyle = NSDateFormatterNoStyle;
+    } else {
+        formatter.dateStyle = NSDateFormatterMediumStyle;
+        formatter.timeStyle = NSDateFormatterNoStyle;
+    }
+    return [formatter stringFromDate:date];
+}
+
+static void AniFeedExtractBody(anixart::Article::Ptr article, NSString* __autoreleasing* out_title, NSArray<NSString*>* __autoreleasing* out_paragraphs, NSURL* __autoreleasing* out_media_url) {
+    NSMutableArray<NSString*>* paragraphs = [NSMutableArray array];
+    NSString* title = nil;
+    NSURL* media_url = nil;
+    if (!article) {
+        *out_title = nil;
+        *out_paragraphs = paragraphs;
+        *out_media_url = nil;
+        return;
+    }
+    anixart::Article::Ptr content = article;
+    if ((!content->payload || content->payload->blocks.empty()) && content->repost_article) {
+        content = content->repost_article;
+    }
+    if (content && content->payload) {
+        for (auto& block : content->payload->blocks) {
+            if (auto* header = boost::get<anixart::ArticleHeaderBlock::Ptr>(&block)) {
+                if (!*header) continue;
+                NSString* text = TO_NSSTRING((*header)->text);
+                if (text.length == 0) continue;
+                if (!title || title.length == 0) {
+                    title = text;
+                } else {
+                    [paragraphs addObject:text];
+                }
+            } else if (auto* paragraph = boost::get<anixart::ArticleParagraphBlock::Ptr>(&block)) {
+                if (!*paragraph) continue;
+                NSString* text = TO_NSSTRING((*paragraph)->text);
+                if (text.length > 0) [paragraphs addObject:text];
+            } else if (auto* quote = boost::get<anixart::ArticleQuoteBlock::Ptr>(&block)) {
+                if (!*quote) continue;
+                NSString* text = TO_NSSTRING((*quote)->text);
+                if (text.length > 0) [paragraphs addObject:text];
+            } else if (auto* list = boost::get<anixart::ArticleListBlock::Ptr>(&block)) {
+                if (!*list) continue;
+                NSMutableArray<NSString*>* lines = [NSMutableArray array];
+                for (const std::string& item : (*list)->items) {
+                    NSString* text = TO_NSSTRING(item);
+                    if (text.length > 0) [lines addObject:[@"• " stringByAppendingString:text]];
+                }
+                if (lines.count > 0) [paragraphs addObject:[lines componentsJoinedByString:@"\n"]];
+            } else if (auto* media = boost::get<anixart::ArticleMediaBlock::Ptr>(&block)) {
+                if (!*media || !media_url) continue;
+                for (const anixart::MediaFile::Ptr& file : (*media)->items) {
+                    if (!file || file->url.empty()) continue;
+                    media_url = [NSURL URLWithString:TO_NSSTRING(file->url)];
+                    if (media_url) break;
+                }
+            }
+        }
+    }
+    *out_title = title;
+    *out_paragraphs = paragraphs;
+    *out_media_url = media_url;
+}
+
+@interface AniFeedPaddedLabel : UILabel
+@property(nonatomic) UIEdgeInsets insets;
 @end
 
-@implementation AniDonutView
+@implementation AniFeedPaddedLabel
+-(void)drawTextInRect:(CGRect)rect {
+    [super drawTextInRect:UIEdgeInsetsInsetRect(rect, self.insets)];
+}
+-(CGSize)intrinsicContentSize {
+    CGSize size = [super intrinsicContentSize];
+    return CGSizeMake(size.width + self.insets.left + self.insets.right, size.height + self.insets.top + self.insets.bottom);
+}
+-(CGSize)sizeThatFits:(CGSize)size {
+    CGSize fitted = [super sizeThatFits:CGSizeMake(size.width - self.insets.left - self.insets.right, size.height)];
+    return CGSizeMake(fitted.width + self.insets.left + self.insets.right, fitted.height + self.insets.top + self.insets.bottom);
+}
+@end
 
--(instancetype)initWithFrame:(CGRect)frame {
-    self = [super initWithFrame:frame];
+#pragma mark - Article cell
+
+@interface AniArticleCell : UITableViewCell
+@property(nonatomic, copy) void(^onSubscribe)(void);
+@property(nonatomic, copy) void(^onVote)(NSInteger value);
+@property(nonatomic, retain) LoadableImageView* avatar_view;
+@property(nonatomic, retain) UILabel* channel_label;
+@property(nonatomic, retain) UIImageView* verified_view;
+@property(nonatomic, retain) UILabel* date_label;
+@property(nonatomic, retain) UIButton* subscribe_button;
+@property(nonatomic, retain) UIButton* more_button;
+@property(nonatomic, retain) UIView* author_row;
+@property(nonatomic, retain) AniFeedPaddedLabel* author_label;
+@property(nonatomic, retain) UIStackView* body_stack;
+@property(nonatomic, retain) UIButton* comments_button;
+@property(nonatomic, retain) UIButton* reposts_button;
+@property(nonatomic, retain) UIButton* vote_down_button;
+@property(nonatomic, retain) UIButton* vote_up_button;
+@property(nonatomic, retain) UILabel* vote_label;
+-(void)configureWithArticle:(anixart::Article::Ptr)article;
+@end
+
+@implementation AniArticleCell
+
+-(instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString*)reuse_identifier {
+    self = [super initWithStyle:style reuseIdentifier:reuse_identifier];
     self.backgroundColor = [UIColor clearColor];
-    self.contentMode = UIViewContentModeRedraw;
+    self.contentView.backgroundColor = [UIColor clearColor];
+    self.selectionStyle = UITableViewCellSelectionStyleNone;
+
+    UIView* card = [UIView new];
+    card.backgroundColor = AniCardColor();
+    card.layer.cornerRadius = 18;
+    card.clipsToBounds = YES;
+    [self.contentView addSubview:card];
+
+    _avatar_view = [LoadableImageView new];
+    _avatar_view.contentMode = UIViewContentModeScaleAspectFill;
+    _avatar_view.clipsToBounds = YES;
+    _avatar_view.layer.cornerRadius = 18;
+    _avatar_view.backgroundColor = AniSurfaceColor();
+
+    _channel_label = [UILabel new];
+    _channel_label.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
+    _channel_label.textColor = AniTextColor();
+    _channel_label.lineBreakMode = NSLineBreakByTruncatingTail;
+
+    _verified_view = [UIImageView new];
+    _verified_view.image = AniSymbol(@"checkmark.seal.fill", 15, UIImageSymbolWeightSemibold);
+    _verified_view.tintColor = [UIColor colorWithRed:0x3f/255.0 green:0x9b/255.0 blue:0xf0/255.0 alpha:1.0];
+    _verified_view.contentMode = UIViewContentModeScaleAspectFit;
+
+    _date_label = [UILabel new];
+    _date_label.font = [UIFont systemFontOfSize:12 weight:UIFontWeightRegular];
+    _date_label.textColor = AniSecondaryTextColor();
+
+    UIStackView* title_row = [[UIStackView alloc] initWithArrangedSubviews:@[_channel_label, _verified_view]];
+    title_row.axis = UILayoutConstraintAxisHorizontal;
+    title_row.alignment = UIStackViewAlignmentCenter;
+    title_row.spacing = 4;
+    [_verified_view.widthAnchor constraintEqualToConstant:15].active = YES;
+    [_verified_view.heightAnchor constraintEqualToConstant:15].active = YES;
+
+    UIStackView* title_stack = [[UIStackView alloc] initWithArrangedSubviews:@[title_row, _date_label]];
+    title_stack.axis = UILayoutConstraintAxisVertical;
+    title_stack.alignment = UIStackViewAlignmentLeading;
+    title_stack.spacing = 1;
+    [title_stack setContentHuggingPriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
+    [_channel_label setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
+
+    _subscribe_button = [UIButton buttonWithType:UIButtonTypeSystem];
+    [_subscribe_button addTarget:self action:@selector(onSubscribeTapped) forControlEvents:UIControlEventTouchUpInside];
+
+    _more_button = [UIButton buttonWithType:UIButtonTypeSystem];
+    UIButtonConfiguration* more_config = [UIButtonConfiguration plainButtonConfiguration];
+    more_config.image = AniSymbol(@"ellipsis", 18, UIImageSymbolWeightSemibold);
+    more_config.contentInsets = NSDirectionalEdgeInsetsMake(6, 4, 6, 0);
+    more_config.baseForegroundColor = AniSecondaryTextColor();
+    _more_button.configuration = more_config;
+
+    UIStackView* header_row = [[UIStackView alloc] initWithArrangedSubviews:@[_avatar_view, title_stack, _subscribe_button, _more_button]];
+    header_row.axis = UILayoutConstraintAxisHorizontal;
+    header_row.alignment = UIStackViewAlignmentCenter;
+    header_row.spacing = 8;
+    [_avatar_view.widthAnchor constraintEqualToConstant:36].active = YES;
+    [_avatar_view.heightAnchor constraintEqualToConstant:36].active = YES;
+
+    _author_label = [AniFeedPaddedLabel new];
+    _author_label.insets = UIEdgeInsetsMake(4, 8, 4, 8);
+    _author_label.font = [UIFont systemFontOfSize:12 weight:UIFontWeightMedium];
+    _author_label.textColor = AniSecondaryTextColor();
+    _author_label.backgroundColor = AniSurfaceColor();
+    _author_label.layer.cornerRadius = 9;
+    _author_label.clipsToBounds = YES;
+    _author_label.lineBreakMode = NSLineBreakByTruncatingTail;
+    _author_label.numberOfLines = 1;
+
+    UIView* author_spacer = [UIView new];
+    [author_spacer setContentHuggingPriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
+    UIStackView* author_stack = [[UIStackView alloc] initWithArrangedSubviews:@[_author_label, author_spacer]];
+    author_stack.axis = UILayoutConstraintAxisHorizontal;
+    author_stack.alignment = UIStackViewAlignmentCenter;
+    _author_row = author_stack;
+
+    _body_stack = [UIStackView new];
+    _body_stack.axis = UILayoutConstraintAxisVertical;
+    _body_stack.alignment = UIStackViewAlignmentFill;
+    _body_stack.spacing = 8;
+
+    _comments_button = [UIButton buttonWithType:UIButtonTypeSystem];
+    _comments_button.accessibilityLabel = NSLocalizedString(@"app.feed.comments", "");
+    _reposts_button = [UIButton buttonWithType:UIButtonTypeSystem];
+
+    _vote_down_button = [UIButton buttonWithType:UIButtonTypeSystem];
+    [_vote_down_button addTarget:self action:@selector(onVoteDownTapped) forControlEvents:UIControlEventTouchUpInside];
+    _vote_up_button = [UIButton buttonWithType:UIButtonTypeSystem];
+    [_vote_up_button addTarget:self action:@selector(onVoteUpTapped) forControlEvents:UIControlEventTouchUpInside];
+
+    _vote_label = [UILabel new];
+    _vote_label.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
+    _vote_label.textAlignment = NSTextAlignmentCenter;
+
+    UIView* footer_spacer = [UIView new];
+    [footer_spacer setContentHuggingPriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
+    UIStackView* footer_row = [[UIStackView alloc] initWithArrangedSubviews:@[_comments_button, _reposts_button, footer_spacer, _vote_down_button, _vote_label, _vote_up_button]];
+    footer_row.axis = UILayoutConstraintAxisHorizontal;
+    footer_row.alignment = UIStackViewAlignmentCenter;
+    footer_row.spacing = 6;
+    [_vote_down_button.widthAnchor constraintEqualToConstant:30].active = YES;
+    [_vote_down_button.heightAnchor constraintEqualToConstant:30].active = YES;
+    [_vote_up_button.widthAnchor constraintEqualToConstant:30].active = YES;
+    [_vote_up_button.heightAnchor constraintEqualToConstant:30].active = YES;
+    [_vote_label.widthAnchor constraintGreaterThanOrEqualToConstant:24].active = YES;
+    [_more_button.widthAnchor constraintEqualToConstant:30].active = YES;
+
+    UIStackView* root_stack = [[UIStackView alloc] initWithArrangedSubviews:@[header_row, _author_row, _body_stack, footer_row]];
+    root_stack.axis = UILayoutConstraintAxisVertical;
+    root_stack.alignment = UIStackViewAlignmentFill;
+    root_stack.spacing = 8;
+    root_stack.translatesAutoresizingMaskIntoConstraints = NO;
+    [card addSubview:root_stack];
+
+    card.translatesAutoresizingMaskIntoConstraints = NO;
+    [NSLayoutConstraint activateConstraints:@[
+        [card.topAnchor constraintEqualToAnchor:self.contentView.topAnchor constant:5],
+        [card.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor constant:-5],
+        [card.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:12],
+        [card.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-12],
+
+        [root_stack.topAnchor constraintEqualToAnchor:card.topAnchor constant:12],
+        [root_stack.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:12],
+        [root_stack.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-12],
+        [root_stack.bottomAnchor constraintEqualToAnchor:card.bottomAnchor constant:-10]
+    ]];
     return self;
 }
--(void)setWatching:(NSInteger)watching {
-    _watching = watching;
-    [self setNeedsDisplay];
-}
--(void)setPlan:(NSInteger)plan {
-    _plan = plan;
-    [self setNeedsDisplay];
-}
--(void)setWatched:(NSInteger)watched {
-    _watched = watched;
-    [self setNeedsDisplay];
-}
--(void)setHoldon:(NSInteger)holdon {
-    _holdon = holdon;
-    [self setNeedsDisplay];
-}
--(void)setDropped:(NSInteger)dropped {
-    _dropped = dropped;
-    [self setNeedsDisplay];
-}
--(void)drawRect:(CGRect)rect {
-    CGContextRef ctx = UIGraphicsGetCurrentContext();
-    CGFloat size = MIN(rect.size.width, rect.size.height);
-    if (size <= 0) return;
-    CGPoint center = CGPointMake(CGRectGetMidX(rect), CGRectGetMidY(rect) + 18);
-    CGFloat radius = size / 2.0 - 22;
-    CGFloat line_width = 13.0;
-    CGFloat start_angle = M_PI * 0.78;
-    CGFloat total_angle = M_PI * 1.44;
 
-    NSArray<NSNumber*>* counts = @[@(self.watching), @(self.plan), @(self.watched), @(self.holdon), @(self.dropped)];
-    NSArray<UIColor*>* colors = @[
-        [ProfileListsView getColorForListStatus:anixart::Profile::ListStatus::Watching],
-        [ProfileListsView getColorForListStatus:anixart::Profile::ListStatus::Plan],
-        [ProfileListsView getColorForListStatus:anixart::Profile::ListStatus::Watched],
-        [ProfileListsView getColorForListStatus:anixart::Profile::ListStatus::HoldOn],
-        [ProfileListsView getColorForListStatus:anixart::Profile::ListStatus::Dropped]
-    ];
-    double total = 0;
-    for (NSNumber* count in counts) total += MAX(0, count.integerValue);
-    if (total <= 0) {
-        total = 1;
+-(void)prepareForReuse {
+    [super prepareForReuse];
+    self.onSubscribe = nil;
+    self.onVote = nil;
+    _avatar_view.image = nil;
+    for (UIView* view in [_body_stack.arrangedSubviews copy]) {
+        [_body_stack removeArrangedSubview:view];
+        [view removeFromSuperview];
+    }
+}
+
+-(void)configureWithArticle:(anixart::Article::Ptr)article {
+    if (!article) return;
+    anixart::Channel::Ptr channel = article->channel;
+    anixart::Profile::Ptr author = article->author;
+
+    if (channel) {
+        NSURL* avatar_url = channel->avatar_url.empty() ? nil : [NSURL URLWithString:TO_NSSTRING(channel->avatar_url)];
+        if (avatar_url) {
+            [_avatar_view tryLoadImageWithURL:avatar_url];
+        } else {
+            _avatar_view.image = nil;
+        }
+        _channel_label.text = channel->title.empty() ? NSLocalizedString(@"app.feed.title", @"") : TO_NSSTRING(channel->title);
+        _verified_view.hidden = !channel->is_verified;
+        UIColor* button_bg = channel->is_subscribed ? AniSurfaceColor() : AniSurfaceColor();
+        UIColor* button_fg = channel->is_subscribed ? AniSecondaryTextColor() : AniTextColor();
+        AniFeedApplyPill(_subscribe_button, channel->is_subscribed ? NSLocalizedString(@"app.feed.subscribed", @"") : NSLocalizedString(@"app.feed.subscribe", @""), nil, button_bg, button_fg, 12.5, 9);
+    } else {
+        _avatar_view.image = nil;
+        _channel_label.text = @"";
+        _verified_view.hidden = YES;
+    }
+    _date_label.text = AniFeedFormatDate(article->creation_date);
+
+    if (author && !author->username.empty()) {
+        _author_row.hidden = NO;
+        _author_label.text = [@"@" stringByAppendingString:TO_NSSTRING(author->username)];
+    } else {
+        _author_row.hidden = YES;
     }
 
-    CGFloat gap = 0.045;
-    CGFloat available = total_angle - gap * (counts.count - 1);
-    CGFloat angle = start_angle;
-    for (NSUInteger i = 0; i < counts.count; i++) {
-        double value = MAX(0, counts[i].integerValue);
-        if (value <= 0) continue;
-        CGFloat sweep = (value / total) * available;
-        CGContextSetLineWidth(ctx, line_width);
-        CGContextSetLineCap(ctx, kCGLineCapRound);
-        CGContextSetStrokeColorWithColor(ctx, [colors[i] CGColor]);
-        CGContextAddArc(ctx, center.x, center.y, radius, angle, angle + sweep, 0);
-        CGContextStrokePath(ctx);
-        angle += sweep + gap;
+    NSString* title = nil;
+    NSArray<NSString*>* paragraphs = nil;
+    NSURL* media_url = nil;
+    AniFeedExtractBody(article, &title, &paragraphs, &media_url);
+
+    if (title.length > 0) {
+        UILabel* title_label = [UILabel new];
+        title_label.text = title;
+        title_label.font = [UIFont systemFontOfSize:17 weight:UIFontWeightBold];
+        title_label.textColor = AniTextColor();
+        title_label.numberOfLines = 0;
+        [_body_stack addArrangedSubview:title_label];
+    }
+    if (paragraphs.count > 0) {
+        UILabel* body_label = [UILabel new];
+        body_label.text = [paragraphs componentsJoinedByString:@"\n\n"];
+        body_label.font = [UIFont systemFontOfSize:15 weight:UIFontWeightRegular];
+        body_label.textColor = AniTextColor();
+        body_label.numberOfLines = 8;
+        body_label.lineBreakMode = NSLineBreakByTruncatingTail;
+        [_body_stack addArrangedSubview:body_label];
+    }
+    if (media_url) {
+        LoadableImageView* media_view = [LoadableImageView new];
+        media_view.contentMode = UIViewContentModeScaleAspectFill;
+        media_view.clipsToBounds = YES;
+        media_view.layer.cornerRadius = 12;
+        media_view.backgroundColor = AniSurfaceColor();
+        [media_view.heightAnchor constraintEqualToConstant:190].active = YES;
+        [media_view tryLoadImageWithURL:media_url];
+        [_body_stack addArrangedSubview:media_view];
     }
 
-    NSInteger real_total = self.watching + self.plan + self.watched + self.holdon + self.dropped;
-    NSString* total_text = [NSString stringWithFormat:@"%ld", (long)real_total];
-    NSMutableParagraphStyle* style = [NSMutableParagraphStyle new];
-    style.alignment = NSTextAlignmentCenter;
-    NSDictionary* attrs = @{
-        NSFontAttributeName: [UIFont systemFontOfSize:30 weight:UIFontWeightBold],
-        NSForegroundColorAttributeName: AniTextColor(),
-        NSParagraphStyleAttributeName: style
-    };
-    [total_text drawInRect:CGRectMake(0, center.y - 34, rect.size.width, 36) withAttributes:attrs];
+    AniFeedApplyPill(_comments_button, @"", @"bubble.left", AniSurfaceColor(), AniSecondaryTextColor(), 13, 15);
+    AniFeedApplyPill(_reposts_button, [NSString stringWithFormat:@"%lld", (long long)MAX(0LL, article->repost_count)], @"arrow.2.squarepath", AniSurfaceColor(), AniSecondaryTextColor(), 13, 15);
 
-    NSDictionary* sub_attrs = @{
-        NSFontAttributeName: [UIFont systemFontOfSize:12.5 weight:UIFontWeightRegular],
-        NSForegroundColorAttributeName: AniSecondaryTextColor(),
-        NSParagraphStyleAttributeName: style
-    };
-    [@"релизов" drawInRect:CGRectMake(0, center.y + 2, rect.size.width, 18) withAttributes:sub_attrs];
+    UIButtonConfiguration* down_config = [UIButtonConfiguration plainButtonConfiguration];
+    down_config.image = AniSymbol(@"chevron.down", 18, UIImageSymbolWeightSemibold);
+    down_config.contentInsets = NSDirectionalEdgeInsetsMake(5, 5, 5, 5);
+    down_config.baseForegroundColor = (article->vote < 0) ? AniFeedVoteDownColor() : [AniFeedVoteDownColor() colorWithAlphaComponent:0.55];
+    _vote_down_button.configuration = down_config;
+
+    UIButtonConfiguration* up_config = [UIButtonConfiguration plainButtonConfiguration];
+    up_config.image = AniSymbol(@"chevron.up", 18, UIImageSymbolWeightSemibold);
+    up_config.contentInsets = NSDirectionalEdgeInsetsMake(5, 5, 5, 5);
+    up_config.baseForegroundColor = (article->vote > 0) ? AniFeedVoteUpColor() : [AniFeedVoteUpColor() colorWithAlphaComponent:0.55];
+    _vote_up_button.configuration = up_config;
+
+    _vote_label.text = [NSString stringWithFormat:@"%d", article->vote_count];
+    _vote_label.textColor = article->vote > 0 ? AniFeedVoteUpColor() : (article->vote < 0 ? AniFeedVoteDownColor() : AniSecondaryTextColor());
 }
+
+-(void)onSubscribeTapped {
+    if (self.onSubscribe) self.onSubscribe();
+}
+-(void)onVoteDownTapped {
+    if (self.onVote) self.onVote(-1);
+}
+-(void)onVoteUpTapped {
+    if (self.onVote) self.onVote(1);
+}
+
 @end
 
-@interface FeedViewController () {
-    anixart::Profile::Ptr _profile;
+#pragma mark - Feed controller
+
+@interface FeedViewController () <UITableViewDataSource, UITableViewDelegate> {
+    anixart::Pageable<anixart::Article>::UPtr _pages;
+    std::vector<anixart::Article::Ptr> _articles;
+    BOOL _loading;
+    BOOL _is_end;
+    BOOL _load_failed;
+    BOOL _pending_reload;
+    BOOL _loaded_once;
+    NSInteger _selected_tab;
+    NSUInteger _generation;
 }
 @property(nonatomic, strong) LibanixartApi* api_proxy;
-@property(nonatomic, retain) UIScrollView* scroll_view;
-@property(nonatomic, retain) UIStackView* content_stack;
-@property(nonatomic, retain) AniTopBarView* top_bar;
-@property(nonatomic, retain) UIView* cover_view;
-@property(nonatomic, retain) CAGradientLayer* cover_gradient;
-@property(nonatomic, retain) UIView* header_container;
-@property(nonatomic, retain) UIView* avatar_container;
-@property(nonatomic, retain) LoadableImageView* avatar_view;
-@property(nonatomic, retain) UILabel* username_label;
-@property(nonatomic, retain) UIImageView* verified_view;
-@property(nonatomic, retain) UILabel* level_label;
-@property(nonatomic, retain) UILabel* register_label;
-@property(nonatomic, retain) UILabel* role_label;
-@property(nonatomic, retain) UILabel* friends_label;
-@property(nonatomic, retain) AniChipsView* stats_chips;
-@property(nonatomic, retain) UIButton* pin_button;
-@property(nonatomic, retain) UILabel* watched_episodes_value;
-@property(nonatomic, retain) UILabel* watch_time_value;
-@property(nonatomic, retain) UILabel* friends_value;
-@property(nonatomic, retain) UILabel* comments_value;
-@property(nonatomic, retain) AniDonutView* donut_view;
-@property(nonatomic, retain) UIStackView* legend_stack;
+@property(nonatomic, strong) AppDataController* app_data_controller;
+@property(nonatomic, retain) UILabel* title_label;
+@property(nonatomic, retain) AniChipsView* tabs_view;
+@property(nonatomic, retain) UITableView* table_view;
+@property(nonatomic, retain) UIRefreshControl* refresh_control;
+@property(nonatomic, retain) UIActivityIndicatorView* spinner;
+@property(nonatomic, retain) UILabel* state_label;
 @end
 
 @implementation FeedViewController
@@ -151,21 +426,103 @@
 -(instancetype)init {
     self = [super init];
     _api_proxy = [LibanixartApi sharedInstance];
+    _app_data_controller = [AppDataController sharedInstance];
     return self;
 }
 
 -(void)viewDidLoad {
     [super viewDidLoad];
     self.view.backgroundColor = AniSurfaceColor();
-    [self setup];
-    [self setupLayout];
+    _selected_tab = [[_app_data_controller getToken] length] > 0 ? 0 : 1;
+
+    _title_label = [UILabel new];
+    _title_label.text = NSLocalizedString(@"app.feed.tab_title", @"");
+    _title_label.font = [UIFont systemFontOfSize:24 weight:UIFontWeightBold];
+    _title_label.textColor = AniTextColor();
+    [self.view addSubview:_title_label];
+
+    _tabs_view = [[AniChipsView alloc] initWithTitles:@[
+        NSLocalizedString(@"app.feed.my", @""),
+        NSLocalizedString(@"app.feed.latest", @"")
+    ]];
+    _tabs_view.showsContainer = YES;
+    _tabs_view.selectedIndex = _selected_tab;
+    __weak auto weak_self = self;
+    _tabs_view.onSelectionChanged = ^(NSInteger index) {
+        FeedViewController* strong_self = weak_self;
+        if (!strong_self || index == strong_self->_selected_tab) return;
+        strong_self->_selected_tab = index;
+        [strong_self reloadFeed];
+    };
+    [self.view addSubview:_tabs_view];
+
+    _table_view = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStylePlain];
+    _table_view.dataSource = self;
+    _table_view.delegate = self;
+    _table_view.backgroundColor = [UIColor clearColor];
+    _table_view.separatorStyle = UITableViewCellSeparatorStyleNone;
+    _table_view.rowHeight = UITableViewAutomaticDimension;
+    _table_view.estimatedRowHeight = 240;
+    _table_view.contentInset = UIEdgeInsetsMake(4, 0, 96, 0);
+    _table_view.verticalScrollIndicatorInsets = UIEdgeInsetsMake(0, 0, 96, 0);
+    _table_view.alwaysBounceVertical = YES;
+    [_table_view registerClass:[AniArticleCell class] forCellReuseIdentifier:@"AniArticleCell"];
+    [self.view addSubview:_table_view];
+
+    _refresh_control = [UIRefreshControl new];
+    [_refresh_control addTarget:self action:@selector(onRefreshControl) forControlEvents:UIControlEventValueChanged];
+    [_table_view addSubview:_refresh_control];
+
+    _spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleMedium];
+    _spinner.color = AniSecondaryTextColor();
+    _spinner.hidesWhenStopped = YES;
+    [self.view addSubview:_spinner];
+
+    _state_label = [UILabel new];
+    _state_label.font = [UIFont systemFontOfSize:15 weight:UIFontWeightMedium];
+    _state_label.textColor = AniSecondaryTextColor();
+    _state_label.textAlignment = NSTextAlignmentCenter;
+    _state_label.numberOfLines = 0;
+    _state_label.hidden = YES;
+    [self.view addSubview:_state_label];
+
+    _title_label.translatesAutoresizingMaskIntoConstraints = NO;
+    _tabs_view.translatesAutoresizingMaskIntoConstraints = NO;
+    _table_view.translatesAutoresizingMaskIntoConstraints = NO;
+    _spinner.translatesAutoresizingMaskIntoConstraints = NO;
+    _state_label.translatesAutoresizingMaskIntoConstraints = NO;
+    [NSLayoutConstraint activateConstraints:@[
+        [_title_label.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:6],
+        [_title_label.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],
+        [_title_label.trailingAnchor constraintLessThanOrEqualToAnchor:self.view.trailingAnchor constant:-16],
+        [_title_label.heightAnchor constraintEqualToConstant:32],
+
+        [_tabs_view.topAnchor constraintEqualToAnchor:_title_label.bottomAnchor constant:6],
+        [_tabs_view.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],
+        [_tabs_view.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
+        [_tabs_view.heightAnchor constraintEqualToConstant:44],
+
+        [_table_view.topAnchor constraintEqualToAnchor:_tabs_view.bottomAnchor constant:6],
+        [_table_view.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [_table_view.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [_table_view.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
+
+        [_spinner.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
+        [_spinner.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor constant:-20],
+
+        [_state_label.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor constant:-20],
+        [_state_label.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:32],
+        [_state_label.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-32]
+    ]];
+
+    [self reloadFeed];
 }
+
 -(void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     if (self.navigationController.viewControllers.firstObject == self) {
         [self.navigationController setNavigationBarHidden:YES animated:NO];
     }
-    [self loadProfile];
 }
 -(void)viewWillDisappear:(BOOL)animated {
     [super viewWillDisappear:animated];
@@ -174,601 +531,182 @@
     }
 }
 
--(void)setup {
-    _scroll_view = [UIScrollView new];
-    _scroll_view.showsVerticalScrollIndicator = NO;
-    _scroll_view.alwaysBounceVertical = YES;
-    _scroll_view.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
-    [self.view addSubview:_scroll_view];
+-(void)onRefreshControl {
+    [self reloadFeed];
+}
 
-    _content_stack = [UIStackView new];
-    _content_stack.axis = UILayoutConstraintAxisVertical;
-    _content_stack.alignment = UIStackViewAlignmentFill;
-    _content_stack.spacing = 14;
-    _content_stack.layoutMargins = UIEdgeInsetsZero;
-    [_scroll_view addSubview:_content_stack];
-
-    // Cover
-    _cover_view = [UIView new];
-    _cover_view.clipsToBounds = YES;
-    _cover_gradient = [CAGradientLayer layer];
-    _cover_gradient.colors = @[
-        (id)[UIColor colorWithRed:0xf2/255.0 green:0x6a/255.0 blue:0x4c/255.0 alpha:1.0].CGColor,
-        (id)[UIColor colorWithRed:0xf0/255.0 green:0x4e/255.0 blue:0x6e/255.0 alpha:1.0].CGColor,
-        (id)[UIColor colorWithRed:0x9a/255.0 green:0x6a/255.0 blue:0xd8/255.0 alpha:1.0].CGColor
-    ];
-    _cover_gradient.startPoint = CGPointMake(0, 0);
-    _cover_gradient.endPoint = CGPointMake(1, 1);
-    [_cover_view.layer addSublayer:_cover_gradient];
-
-    UIImageView* cover_logo = [UIImageView new];
-    cover_logo.image = [UIImage imageNamed:@"LogoAnixart"];
-    cover_logo.contentMode = UIViewContentModeScaleAspectFit;
-    cover_logo.alpha = 0.35;
-    [_cover_view addSubview:cover_logo];
-    cover_logo.translatesAutoresizingMaskIntoConstraints = NO;
-    [NSLayoutConstraint activateConstraints:@[
-        [cover_logo.centerYAnchor constraintEqualToAnchor:_cover_view.centerYAnchor],
-        [cover_logo.trailingAnchor constraintEqualToAnchor:_cover_view.trailingAnchor constant:-26],
-        [cover_logo.widthAnchor constraintEqualToConstant:116],
-        [cover_logo.heightAnchor constraintEqualToConstant:116]
-    ]];
-
-    UIButton* search_button = [UIButton buttonWithType:UIButtonTypeCustom];
-    [search_button setImage:AniSymbol(@"magnifyingglass", 19, UIImageSymbolWeightSemibold) forState:UIControlStateNormal];
-    search_button.tintColor = [UIColor whiteColor];
-    search_button.backgroundColor = [[UIColor blackColor] colorWithAlphaComponent:0.22];
-    search_button.layer.cornerRadius = 19;
-    [search_button addTarget:self action:@selector(onSearchButtonTapped) forControlEvents:UIControlEventTouchUpInside];
-    [_cover_view addSubview:search_button];
-    search_button.translatesAutoresizingMaskIntoConstraints = NO;
-    [NSLayoutConstraint activateConstraints:@[
-        [search_button.topAnchor constraintEqualToAnchor:_cover_view.topAnchor constant:56],
-        [search_button.trailingAnchor constraintEqualToAnchor:_cover_view.trailingAnchor constant:-16],
-        [search_button.widthAnchor constraintEqualToConstant:38],
-        [search_button.heightAnchor constraintEqualToConstant:38]
-    ]];
-
-    // Header (avatar + name + actions)
-    UIButton* back_button = [UIButton buttonWithType:UIButtonTypeCustom];
-    [back_button setImage:AniSymbol(@"chevron.left", 19, UIImageSymbolWeightSemibold) forState:UIControlStateNormal];
-    back_button.tintColor = [UIColor whiteColor];
-    back_button.backgroundColor = [[UIColor blackColor] colorWithAlphaComponent:0.22];
-    back_button.layer.cornerRadius = 19;
-    [back_button addTarget:self action:@selector(onBackTapped) forControlEvents:UIControlEventTouchUpInside];
-    [_cover_view addSubview:back_button];
-    back_button.translatesAutoresizingMaskIntoConstraints = NO;
-    [NSLayoutConstraint activateConstraints:@[
-        [back_button.topAnchor constraintEqualToAnchor:_cover_view.topAnchor constant:56],
-        [back_button.leadingAnchor constraintEqualToAnchor:_cover_view.leadingAnchor constant:16],
-        [back_button.widthAnchor constraintEqualToConstant:38],
-        [back_button.heightAnchor constraintEqualToConstant:38]
-    ]];
-
-    _header_container = [UIView new];
-    _header_container.backgroundColor = AniCardColor();
-    _header_container.layer.cornerRadius = 24;
-    _header_container.layer.maskedCorners = kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner;
-
-    _avatar_container = [UIView new];
-    _avatar_container.backgroundColor = AniCardColor();
-    _avatar_container.layer.cornerRadius = 50;
-    _avatar_container.layer.borderWidth = 5.0;
-    _avatar_container.layer.borderColor = [AniCardColor() CGColor];
-    _avatar_container.clipsToBounds = YES;
-
-    _avatar_view = [LoadableImageView new];
-    _avatar_view.contentMode = UIViewContentModeScaleAspectFill;
-    _avatar_view.clipsToBounds = YES;
-    [_avatar_container addSubview:_avatar_view];
-
-    UIView* online_dot = [UIView new];
-    online_dot.backgroundColor = [UIColor colorWithRed:0x2f/255.0 green:0xb3/255.0 blue:0x66/255.0 alpha:1.0];
-    online_dot.layer.cornerRadius = 8;
-    online_dot.layer.borderWidth = 2.5;
-    online_dot.layer.borderColor = [AniCardColor() CGColor];
-    [_header_container addSubview:_avatar_container];
-    [_header_container addSubview:online_dot];
-
-    _username_label = [UILabel new];
-    _username_label.font = [UIFont systemFontOfSize:22 weight:UIFontWeightBold];
-    _username_label.textColor = AniTextColor();
-    _username_label.lineBreakMode = NSLineBreakByTruncatingTail;
-    _username_label.text = @"...";
-
-    _verified_view = [UIImageView new];
-    _verified_view.image = AniSymbol(@"checkmark.seal.fill", 18, UIImageSymbolWeightSemibold);
-    _verified_view.tintColor = [UIColor colorWithRed:0x3f/255.0 green:0x9b/255.0 blue:0xf0/255.0 alpha:1.0];
-    _verified_view.hidden = YES;
-    _verified_view.contentMode = UIViewContentModeScaleAspectFit;
-
-    UIStackView* name_row = [[UIStackView alloc] initWithArrangedSubviews:@[_username_label, _verified_view]];
-    name_row.axis = UILayoutConstraintAxisHorizontal;
-    name_row.alignment = UIStackViewAlignmentCenter;
-    name_row.spacing = 5;
-    [_header_container addSubview:name_row];
-
-    _level_label = [UILabel new];
-    _level_label.font = [UIFont systemFontOfSize:12.5 weight:UIFontWeightSemibold];
-    _level_label.textColor = [UIColor colorWithRed:0x4c/255.0 green:0xa8/255.0 blue:0x5a/255.0 alpha:1.0];
-    _level_label.textAlignment = NSTextAlignmentCenter;
-    _level_label.backgroundColor = [UIColor colorWithRed:0xe8/255.0 green:0xf6/255.0 blue:0xe9/255.0 alpha:1.0];
-    _level_label.layer.cornerRadius = 9;
-    _level_label.clipsToBounds = YES;
-    _level_label.text = @"5";
-
-    _register_label = [UILabel new];
-    _register_label.font = [UIFont systemFontOfSize:13 weight:UIFontWeightRegular];
-    _register_label.textColor = AniSecondaryTextColor();
-    _register_label.text = @"";
-
-    UIStackView* level_row = [[UIStackView alloc] initWithArrangedSubviews:@[_level_label, _register_label]];
-    level_row.axis = UILayoutConstraintAxisHorizontal;
-    level_row.alignment = UIStackViewAlignmentCenter;
-    level_row.spacing = 6;
-    [_header_container addSubview:level_row];
-
-    _role_label = [UILabel new];
-    _role_label.font = [UIFont systemFontOfSize:14 weight:UIFontWeightMedium];
-    _role_label.textColor = AniSecondaryTextColor();
-    _role_label.textAlignment = NSTextAlignmentCenter;
-    _role_label.text = @"";
-    [_header_container addSubview:_role_label];
-
-    UIButton* friends_button = [UIButton buttonWithType:UIButtonTypeCustom];
-    [friends_button setImage:AniSymbol(@"person.2.fill", 15, UIImageSymbolWeightSemibold) forState:UIControlStateNormal];
-    [friends_button setTitle:@" Друзья" forState:UIControlStateNormal];
-    [friends_button setTitleColor:AniTextColor() forState:UIControlStateNormal];
-    friends_button.titleLabel.font = [UIFont systemFontOfSize:14 weight:UIFontWeightSemibold];
-    friends_button.tintColor = AniCoralColor();
-    friends_button.backgroundColor = [UIColor clearColor];
-    friends_button.contentEdgeInsets = UIEdgeInsetsMake(0, 8, 0, 8);
-    [friends_button addTarget:self action:@selector(onFriendsTapped) forControlEvents:UIControlEventTouchUpInside];
-    _friends_label = friends_button.titleLabel;
-    friends_button.tag = 0x46454431;
-    [_header_container addSubview:friends_button];
-
-    UIButton* edit_button = [UIButton buttonWithType:UIButtonTypeCustom];
-    [edit_button setTitle:NSLocalizedString(@"app.feed.edit_profile", "") forState:UIControlStateNormal];
-    [edit_button setImage:AniSymbol(@"pencil", 15, UIImageSymbolWeightSemibold) forState:UIControlStateNormal];
-    [edit_button setTitleColor:AniTextColor() forState:UIControlStateNormal];
-    edit_button.tintColor = AniTextColor();
-    edit_button.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
-    edit_button.backgroundColor = AniSurfaceColor();
-    edit_button.layer.cornerRadius = 23;
-    edit_button.imageEdgeInsets = UIEdgeInsetsMake(0, -6, 0, 6);
-    [edit_button addTarget:self action:@selector(onEditTapped) forControlEvents:UIControlEventTouchUpInside];
-    [_header_container addSubview:edit_button];
-
-    UIButton* more_button = [UIButton buttonWithType:UIButtonTypeCustom];
-    [more_button setImage:AniSymbol(@"ellipsis", 18, UIImageSymbolWeightSemibold) forState:UIControlStateNormal];
-    more_button.tintColor = AniTextColor();
-    more_button.backgroundColor = AniSurfaceColor();
-    more_button.layer.cornerRadius = 23;
-    [more_button addTarget:self action:@selector(onMoreTapped) forControlEvents:UIControlEventTouchUpInside];
-    [_header_container addSubview:more_button];
-
-    name_row.translatesAutoresizingMaskIntoConstraints = NO;
-    level_row.translatesAutoresizingMaskIntoConstraints = NO;
-    _avatar_container.translatesAutoresizingMaskIntoConstraints = NO;
-    _avatar_view.translatesAutoresizingMaskIntoConstraints = NO;
-    online_dot.translatesAutoresizingMaskIntoConstraints = NO;
-    _username_label.translatesAutoresizingMaskIntoConstraints = NO;
-    _verified_view.translatesAutoresizingMaskIntoConstraints = NO;
-    _level_label.translatesAutoresizingMaskIntoConstraints = NO;
-    _register_label.translatesAutoresizingMaskIntoConstraints = NO;
-    _role_label.translatesAutoresizingMaskIntoConstraints = NO;
-    friends_button.translatesAutoresizingMaskIntoConstraints = NO;
-    edit_button.translatesAutoresizingMaskIntoConstraints = NO;
-    more_button.translatesAutoresizingMaskIntoConstraints = NO;
-    [NSLayoutConstraint activateConstraints:@[
-        [_avatar_container.topAnchor constraintEqualToAnchor:_header_container.topAnchor constant:-50],
-        [_avatar_container.centerXAnchor constraintEqualToAnchor:_header_container.centerXAnchor],
-        [_avatar_container.widthAnchor constraintEqualToConstant:100],
-        [_avatar_container.heightAnchor constraintEqualToConstant:100],
-
-        [_avatar_view.topAnchor constraintEqualToAnchor:_avatar_container.topAnchor],
-        [_avatar_view.leadingAnchor constraintEqualToAnchor:_avatar_container.leadingAnchor],
-        [_avatar_view.trailingAnchor constraintEqualToAnchor:_avatar_container.trailingAnchor],
-        [_avatar_view.bottomAnchor constraintEqualToAnchor:_avatar_container.bottomAnchor],
-
-        [online_dot.centerXAnchor constraintEqualToAnchor:_avatar_container.trailingAnchor constant:-8],
-        [online_dot.centerYAnchor constraintEqualToAnchor:_avatar_container.bottomAnchor constant:-8],
-        [online_dot.widthAnchor constraintEqualToConstant:16],
-        [online_dot.heightAnchor constraintEqualToConstant:16],
-
-        [name_row.topAnchor constraintEqualToAnchor:_avatar_container.bottomAnchor constant:10],
-        [name_row.centerXAnchor constraintEqualToAnchor:_header_container.centerXAnchor],
-        [name_row.leadingAnchor constraintGreaterThanOrEqualToAnchor:_header_container.leadingAnchor constant:20],
-        [name_row.trailingAnchor constraintLessThanOrEqualToAnchor:_header_container.trailingAnchor constant:-20],
-        [_username_label.heightAnchor constraintEqualToConstant:28],
-        [_verified_view.widthAnchor constraintEqualToConstant:18],
-        [_verified_view.heightAnchor constraintEqualToConstant:18],
-
-        [level_row.topAnchor constraintEqualToAnchor:name_row.bottomAnchor constant:8],
-        [level_row.centerXAnchor constraintEqualToAnchor:_header_container.centerXAnchor],
-        [_level_label.widthAnchor constraintGreaterThanOrEqualToConstant:28],
-        [_level_label.heightAnchor constraintEqualToConstant:20],
-
-        [_role_label.topAnchor constraintEqualToAnchor:level_row.bottomAnchor constant:6],
-        [_role_label.centerXAnchor constraintEqualToAnchor:_header_container.centerXAnchor],
-        [_role_label.leadingAnchor constraintGreaterThanOrEqualToAnchor:_header_container.leadingAnchor constant:20],
-        [_role_label.trailingAnchor constraintLessThanOrEqualToAnchor:_header_container.trailingAnchor constant:-20],
-
-        [friends_button.topAnchor constraintEqualToAnchor:_role_label.bottomAnchor constant:6],
-        [friends_button.centerXAnchor constraintEqualToAnchor:_header_container.centerXAnchor],
-        [friends_button.heightAnchor constraintEqualToConstant:34],
-
-        [edit_button.topAnchor constraintEqualToAnchor:friends_button.bottomAnchor constant:8],
-        [edit_button.leadingAnchor constraintEqualToAnchor:_header_container.leadingAnchor constant:16],
-        [edit_button.heightAnchor constraintEqualToConstant:46],
-        [edit_button.trailingAnchor constraintEqualToAnchor:more_button.leadingAnchor constant:-10],
-
-        [more_button.centerYAnchor constraintEqualToAnchor:edit_button.centerYAnchor],
-        [more_button.trailingAnchor constraintEqualToAnchor:_header_container.trailingAnchor constant:-16],
-        [more_button.widthAnchor constraintEqualToConstant:46],
-        [more_button.heightAnchor constraintEqualToConstant:46],
-
-        [edit_button.bottomAnchor constraintEqualToAnchor:_header_container.bottomAnchor constant:-16]
-    ]];
-
-    // Stats card
-    UIView* stats_card = [UIView new];
-    stats_card.backgroundColor = AniCardColor();
-    stats_card.layer.cornerRadius = 20;
-    stats_card.layer.shadowColor = [UIColor blackColor].CGColor;
-    stats_card.layer.shadowOpacity = 0.06;
-    stats_card.layer.shadowRadius = 12;
-    stats_card.layer.shadowOffset = CGSizeMake(0, 4);
-
-    _stats_chips = [[AniChipsView alloc] initWithTitles:@[
-        NSLocalizedString(@"app.feed.stats_tab", ""),
-        NSLocalizedString(@"app.feed.votes_tab", ""),
-        NSLocalizedString(@"app.feed.collections_tab", "")
-    ]];
-    __weak auto weak_self = self;
-    _stats_chips.onSelectionChanged = ^(NSInteger index) {
-        [weak_self onStatsTabSelected:index];
-    };
-    [stats_card addSubview:_stats_chips];
-
-    _pin_button = [UIButton buttonWithType:UIButtonTypeCustom];
-    [_pin_button setImage:AniSymbol(@"pin", 17, UIImageSymbolWeightMedium) forState:UIControlStateNormal];
-    _pin_button.tintColor = AniSecondaryTextColor();
-    _pin_button.backgroundColor = AniSurfaceColor();
-    _pin_button.layer.cornerRadius = 15;
-    [_pin_button addTarget:self action:@selector(onPinTapped) forControlEvents:UIControlEventTouchUpInside];
-    [stats_card addSubview:_pin_button];
-
-    UIStackView* stats_rows = [UIStackView new];
-    stats_rows.axis = UILayoutConstraintAxisVertical;
-    stats_rows.spacing = 0;
-    [stats_card addSubview:stats_rows];
-
-    UIView* row1 = [self makeStatRowWithTitle:NSLocalizedString(@"app.feed.watched_episodes", "") value_label:& _watched_episodes_value];
-    UIView* row2 = [self makeStatRowWithTitle:NSLocalizedString(@"app.feed.watch_time", "") value_label:& _watch_time_value];
-    UIView* row3 = [self makeStatRowWithTitle:NSLocalizedString(@"app.profile.stats_block.friend_count.name", "") value_label:& _friends_value];
-    UIView* row4 = [self makeStatRowWithTitle:NSLocalizedString(@"app.feed.comments", "") value_label:& _comments_value];
-    for (UIView* row in @[row1, row2, row3, row4]) {
-        [stats_rows addArrangedSubview:row];
+-(void)updateState {
+    if (_loading) {
+        _state_label.hidden = YES;
+        return;
     }
-
-    _stats_chips.translatesAutoresizingMaskIntoConstraints = NO;
-    _pin_button.translatesAutoresizingMaskIntoConstraints = NO;
-    stats_rows.translatesAutoresizingMaskIntoConstraints = NO;
-    [NSLayoutConstraint activateConstraints:@[
-        [_stats_chips.topAnchor constraintEqualToAnchor:stats_card.topAnchor constant:12],
-        [_stats_chips.leadingAnchor constraintEqualToAnchor:stats_card.leadingAnchor],
-        [_stats_chips.trailingAnchor constraintEqualToAnchor:_pin_button.leadingAnchor constant:-8],
-        [_stats_chips.heightAnchor constraintEqualToConstant:36],
-
-        [_pin_button.centerYAnchor constraintEqualToAnchor:_stats_chips.centerYAnchor],
-        [_pin_button.trailingAnchor constraintEqualToAnchor:stats_card.trailingAnchor constant:-16],
-        [_pin_button.widthAnchor constraintEqualToConstant:32],
-        [_pin_button.heightAnchor constraintEqualToConstant:32],
-
-        [stats_rows.topAnchor constraintEqualToAnchor:_stats_chips.bottomAnchor constant:8],
-        [stats_rows.leadingAnchor constraintEqualToAnchor:stats_card.leadingAnchor constant:18],
-        [stats_rows.trailingAnchor constraintEqualToAnchor:stats_card.trailingAnchor constant:-18],
-        [stats_rows.bottomAnchor constraintEqualToAnchor:stats_card.bottomAnchor constant:-10]
-    ]];
-
-    // Lists card
-    UIView* lists_card = [UIView new];
-    lists_card.backgroundColor = AniCardColor();
-    lists_card.layer.cornerRadius = 20;
-    lists_card.layer.shadowColor = [UIColor blackColor].CGColor;
-    lists_card.layer.shadowOpacity = 0.06;
-    lists_card.layer.shadowRadius = 12;
-    lists_card.layer.shadowOffset = CGSizeMake(0, 4);
-
-    UILabel* lists_title = [UILabel new];
-    lists_title.text = NSLocalizedString(@"app.feed.in_lists", "");
-    lists_title.font = [UIFont systemFontOfSize:19 weight:UIFontWeightBold];
-    lists_title.textColor = AniTextColor();
-    [lists_card addSubview:lists_title];
-
-    _donut_view = [AniDonutView new];
-    [lists_card addSubview:_donut_view];
-
-    _legend_stack = [UIStackView new];
-    _legend_stack.axis = UILayoutConstraintAxisVertical;
-    _legend_stack.spacing = 6;
-    [lists_card addSubview:_legend_stack];
-    for (NSNumber* status_number in @[
-        @((NSInteger)anixart::Profile::ListStatus::Watching),
-        @((NSInteger)anixart::Profile::ListStatus::Plan),
-        @((NSInteger)anixart::Profile::ListStatus::Watched),
-        @((NSInteger)anixart::Profile::ListStatus::HoldOn),
-        @((NSInteger)anixart::Profile::ListStatus::Dropped)
-    ]) {
-        [_legend_stack addArrangedSubview:[self makeLegendRowForStatus:(anixart::Profile::ListStatus)status_number.integerValue]];
+    if (_articles.empty()) {
+        _state_label.hidden = NO;
+        _state_label.text = _load_failed ? NSLocalizedString(@"app.feed.load_error", @"") : NSLocalizedString(@"app.feed.empty", @"");
+    } else {
+        _state_label.hidden = YES;
     }
-
-    lists_title.translatesAutoresizingMaskIntoConstraints = NO;
-    _donut_view.translatesAutoresizingMaskIntoConstraints = NO;
-    _legend_stack.translatesAutoresizingMaskIntoConstraints = NO;
-    [NSLayoutConstraint activateConstraints:@[
-        [lists_title.topAnchor constraintEqualToAnchor:lists_card.topAnchor constant:16],
-        [lists_title.leadingAnchor constraintEqualToAnchor:lists_card.leadingAnchor constant:18],
-        [lists_title.trailingAnchor constraintLessThanOrEqualToAnchor:lists_card.trailingAnchor constant:-18],
-
-        [_donut_view.topAnchor constraintEqualToAnchor:lists_title.bottomAnchor constant:6],
-        [_donut_view.centerXAnchor constraintEqualToAnchor:lists_card.centerXAnchor],
-        [_donut_view.widthAnchor constraintEqualToConstant:170],
-        [_donut_view.heightAnchor constraintEqualToConstant:170],
-
-        [_legend_stack.topAnchor constraintEqualToAnchor:_donut_view.bottomAnchor constant:8],
-        [_legend_stack.leadingAnchor constraintEqualToAnchor:lists_card.leadingAnchor constant:22],
-        [_legend_stack.trailingAnchor constraintEqualToAnchor:lists_card.trailingAnchor constant:-22],
-        [_legend_stack.bottomAnchor constraintEqualToAnchor:lists_card.bottomAnchor constant:-16]
-    ]];
-
-    [_content_stack addArrangedSubview:_cover_view];
-    [_content_stack addArrangedSubview:_header_container];
-    [_content_stack addArrangedSubview:[self wrapWithHorizontalInset:stats_card]];
-    [_content_stack addArrangedSubview:[self wrapWithHorizontalInset:lists_card]];
-
-    [_content_stack setCustomSpacing:0 afterView:_cover_view];
-    [_content_stack setCustomSpacing:8 afterView:_header_container];
 }
 
--(UIView*)wrapWithHorizontalInset:(UIView*)view {
-    UIView* wrapper = [UIView new];
-    [wrapper addSubview:view];
-    view.translatesAutoresizingMaskIntoConstraints = NO;
-    [NSLayoutConstraint activateConstraints:@[
-        [view.topAnchor constraintEqualToAnchor:wrapper.topAnchor],
-        [view.bottomAnchor constraintEqualToAnchor:wrapper.bottomAnchor],
-        [view.leadingAnchor constraintEqualToAnchor:wrapper.leadingAnchor constant:16],
-        [view.trailingAnchor constraintEqualToAnchor:wrapper.trailingAnchor constant:-16]
-    ]];
-    return wrapper;
+-(void)reloadFeed {
+    _generation++;
+    _pending_reload = NO;
+    _articles.clear();
+    _is_end = NO;
+    _load_failed = NO;
+    _loaded_once = YES;
+    [_refresh_control endRefreshing];
+    [_table_view reloadData];
+    [self updateState];
+    if (_loading) {
+        _pending_reload = YES;
+        return;
+    }
+    [self loadPageWithReset:YES];
 }
 
--(UIView*)makeStatRowWithTitle:(NSString*)title value_label:(UILabel* __strong*)out_value_label {
-    UIView* row = [UIView new];
-    UILabel* title_label = [UILabel new];
-    title_label.text = title;
-    title_label.font = [UIFont systemFontOfSize:14.5 weight:UIFontWeightRegular];
-    title_label.textColor = AniSecondaryTextColor();
+-(void)loadPageWithReset:(BOOL)reset {
+    if (_loading) return;
+    _loading = YES;
+    _load_failed = NO;
+    NSUInteger generation = _generation;
+    NSInteger tab = _selected_tab;
+    if (_articles.empty()) {
+        [_spinner startAnimating];
+    }
+    _state_label.hidden = YES;
 
-    UILabel* value_label = [UILabel new];
-    value_label.font = [UIFont systemFontOfSize:15.5 weight:UIFontWeightSemibold];
-    value_label.textColor = AniTextColor();
-    value_label.textAlignment = NSTextAlignmentRight;
-    value_label.text = @"—";
-    *out_value_label = value_label;
-
-    UIView* separator = [UIView new];
-    separator.backgroundColor = [AniSurfaceColor() colorWithAlphaComponent:0.7];
-
-    [row addSubview:title_label];
-    [row addSubview:value_label];
-    [row addSubview:separator];
-
-    title_label.translatesAutoresizingMaskIntoConstraints = NO;
-    value_label.translatesAutoresizingMaskIntoConstraints = NO;
-    separator.translatesAutoresizingMaskIntoConstraints = NO;
-    [NSLayoutConstraint activateConstraints:@[
-        [row.heightAnchor constraintEqualToConstant:40],
-        [title_label.leadingAnchor constraintEqualToAnchor:row.leadingAnchor],
-        [title_label.centerYAnchor constraintEqualToAnchor:row.centerYAnchor],
-        [value_label.trailingAnchor constraintEqualToAnchor:row.trailingAnchor],
-        [value_label.centerYAnchor constraintEqualToAnchor:row.centerYAnchor],
-        [value_label.leadingAnchor constraintGreaterThanOrEqualToAnchor:title_label.trailingAnchor constant:8],
-        [separator.leadingAnchor constraintEqualToAnchor:row.leadingAnchor],
-        [separator.trailingAnchor constraintEqualToAnchor:row.trailingAnchor],
-        [separator.bottomAnchor constraintEqualToAnchor:row.bottomAnchor],
-        [separator.heightAnchor constraintEqualToConstant:1.0 / UIScreen.mainScreen.scale]
-    ]];
-    return row;
-}
-
--(UIView*)makeLegendRowForStatus:(anixart::Profile::ListStatus)status {
-    UIView* row = [UIView new];
-    UIView* dot = [UIView new];
-    dot.backgroundColor = [ProfileListsView getColorForListStatus:status];
-    dot.layer.cornerRadius = 5;
-
-    UILabel* name = [UILabel new];
-    name.text = [ProfileListsView getListStatusName:status];
-    name.font = [UIFont systemFontOfSize:14.5 weight:UIFontWeightMedium];
-    name.textColor = AniSecondaryTextColor();
-
-    UILabel* count = [UILabel new];
-    count.font = [UIFont systemFontOfSize:15 weight:UIFontWeightBold];
-    count.textColor = AniTextColor();
-    count.textAlignment = NSTextAlignmentRight;
-    count.tag = 0x4C535400 | (NSInteger)status;
-    count.text = @"0";
-
-    [row addSubview:dot];
-    [row addSubview:name];
-    [row addSubview:count];
-    dot.translatesAutoresizingMaskIntoConstraints = NO;
-    name.translatesAutoresizingMaskIntoConstraints = NO;
-    count.translatesAutoresizingMaskIntoConstraints = NO;
-    [NSLayoutConstraint activateConstraints:@[
-        [row.heightAnchor constraintEqualToConstant:28],
-        [dot.leadingAnchor constraintEqualToAnchor:row.leadingAnchor],
-        [dot.centerYAnchor constraintEqualToAnchor:row.centerYAnchor],
-        [dot.widthAnchor constraintEqualToConstant:10],
-        [dot.heightAnchor constraintEqualToConstant:10],
-        [name.leadingAnchor constraintEqualToAnchor:dot.trailingAnchor constant:9],
-        [name.centerYAnchor constraintEqualToAnchor:row.centerYAnchor],
-        [count.trailingAnchor constraintEqualToAnchor:row.trailingAnchor],
-        [count.centerYAnchor constraintEqualToAnchor:row.centerYAnchor],
-        [count.leadingAnchor constraintGreaterThanOrEqualToAnchor:name.trailingAnchor constant:8]
-    ]];
-    return row;
-}
-
--(void)setupLayout {
-    _scroll_view.translatesAutoresizingMaskIntoConstraints = NO;
-    _content_stack.translatesAutoresizingMaskIntoConstraints = NO;
-    [NSLayoutConstraint activateConstraints:@[
-        [_scroll_view.topAnchor constraintEqualToAnchor:self.view.topAnchor],
-        [_scroll_view.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
-        [_scroll_view.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
-        [_scroll_view.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
-
-        [_content_stack.topAnchor constraintEqualToAnchor:_scroll_view.contentLayoutGuide.topAnchor],
-        [_content_stack.leadingAnchor constraintEqualToAnchor:_scroll_view.contentLayoutGuide.leadingAnchor],
-        [_content_stack.trailingAnchor constraintEqualToAnchor:_scroll_view.contentLayoutGuide.trailingAnchor],
-        [_content_stack.bottomAnchor constraintEqualToAnchor:_scroll_view.contentLayoutGuide.bottomAnchor constant:-24],
-        [_content_stack.widthAnchor constraintEqualToAnchor:_scroll_view.frameLayoutGuide.widthAnchor],
-
-        [_cover_view.heightAnchor constraintEqualToConstant:196]
-    ]];
-
-}
-
--(void)viewDidLayoutSubviews {
-    [super viewDidLayoutSubviews];
-    _cover_gradient.frame = _cover_view.bounds;
-    _avatar_view.layer.cornerRadius = _avatar_view.bounds.size.width / 2.0;
-    [_donut_view setNeedsDisplay];
-}
-
--(void)loadProfile {
+    __block std::vector<anixart::Article::Ptr> page_items;
+    __block BOOL end = NO;
     __weak auto weak_self = self;
-    [[SharedRunningData sharedInstance] asyncGetMyProfile:^(anixart::Profile::Ptr profile) {
-        if (!profile) return;
-        dispatch_async(dispatch_get_main_queue(), ^{
-            [weak_self applyProfile:profile];
-        });
+    [_api_proxy asyncCall:^BOOL(anixart::Api* api) {
+        if (generation != self->_generation) return NO;
+        if (reset) {
+            if (tab == 0) {
+                anixart::requests::ArticlesFilterRequest request;
+                request.channel_id = anixart::ChannelID(0);
+                request.date_filter = anixart::requests::ArticlesFilterRequest::DateFilter::None;
+                self->_pages = api->articles().get_articles(request, 0);
+            } else {
+                self->_pages = api->articles().get_latest_articles(0);
+            }
+            if (!self->_pages) {
+                end = YES;
+                return YES;
+            }
+            page_items = self->_pages->get();
+        } else {
+            if (!self->_pages || self->_pages->is_end()) {
+                end = YES;
+                return YES;
+            }
+            page_items = self->_pages->next();
+        }
+        end = !self->_pages || self->_pages->is_end() || page_items.empty();
+        return YES;
+    } completion:^(BOOL errored) {
+        FeedViewController* strong_self = weak_self;
+        if (!strong_self) return;
+        strong_self->_loading = NO;
+        [strong_self->_spinner stopAnimating];
+        [strong_self->_refresh_control endRefreshing];
+        if (generation != strong_self->_generation) {
+            if (strong_self->_pending_reload) {
+                strong_self->_pending_reload = NO;
+                [strong_self loadPageWithReset:YES];
+            }
+            return;
+        }
+        if (errored || (page_items.empty() && reset)) {
+            if (errored) {
+                strong_self->_load_failed = YES;
+            }
+            strong_self->_is_end = YES;
+            [strong_self updateState];
+            return;
+        }
+        if (strong_self->_articles.empty()) {
+            strong_self->_articles = page_items;
+        } else {
+            strong_self->_articles.insert(strong_self->_articles.end(), page_items.begin(), page_items.end());
+        }
+        strong_self->_is_end = end;
+        [strong_self->_table_view reloadData];
+        [strong_self updateState];
     }];
 }
 
--(void)applyProfile:(anixart::Profile::Ptr)profile {
-    _profile = profile;
-    NSURL* avatar_url = [NSURL URLWithString:TO_NSSTRING(profile->avatar_url)];
-    if (avatar_url) {
-        [_avatar_view tryLoadImageWithURL:avatar_url];
-    }
-    _username_label.text = TO_NSSTRING(profile->username);
-    _verified_view.hidden = !profile->is_verified;
+-(NSInteger)tableView:(UITableView*)table_view numberOfRowsInSection:(NSInteger)section {
+    return (NSInteger)_articles.size();
+}
 
-    if (profile->privilege_level != anixart::Profile::PrivilegeLevel::None) {
-        _level_label.text = [NSString stringWithFormat:@"%d", static_cast<int>(profile->privilege_level)];
-        _level_label.hidden = NO;
-    } else {
-        _level_label.hidden = YES;
-    }
-
-    NSDateFormatter* formatter = [NSDateFormatter new];
-    formatter.locale = [NSLocale localeWithLocaleIdentifier:@"ru_RU"];
-    formatter.dateFormat = @"d MMM yyyy";
-    NSString* date_string = [formatter stringFromDate:anix_time_point_to_nsdate(profile->register_date)];
-    _register_label.text = [NSString stringWithFormat:@"• %@", [NSString stringWithFormat:NSLocalizedString(@"app.feed.on_project_since", ""), date_string ?: @""]];
-
-    if (!profile->roles.empty()) {
-        anixart::Role::Ptr role = profile->roles[0];
-        _role_label.text = TO_NSSTRING(role->name);
-        NSString* color_string = TO_NSSTRING(role->color);
-        if (color_string.length > 0) {
-            unsigned int color_value = 0;
-            NSScanner* scanner = [NSScanner scannerWithString:[color_string stringByReplacingOccurrencesOfString:@"#" withString:@""]];
-            if ([scanner scanHexInt:&color_value]) {
-                _role_label.textColor = [UIColor colorWithRed:((color_value >> 16) & 0xFF) / 255.0
-                                                        green:((color_value >> 8) & 0xFF) / 255.0
-                                                         blue:(color_value & 0xFF) / 255.0
-                                                        alpha:1.0];
-            }
-        }
-    } else {
-        _role_label.text = @"";
-    }
-
-    UIButton* friends_button = [_header_container viewWithTag:0x46454431];
-    NSString* friends_count = [NSString stringWithFormat:NSLocalizedString(@"app.feed.friends_count", ""), profile->friend_count];
-    [friends_button setTitle:[NSString stringWithFormat:@" %@", friends_count] forState:UIControlStateNormal];
-
-    _watched_episodes_value.text = [NSString stringWithFormat:@"%d", profile->watched_episode_count];
-    long long total_minutes = profile->watched_time.count();
-    _watch_time_value.text = [NSString stringWithFormat:@"%lld ч %lld мин", total_minutes / 60, total_minutes % 60];
-    _friends_value.text = [NSString stringWithFormat:@"%d", profile->friend_count];
-    _comments_value.text = [NSString stringWithFormat:@"%d", profile->comment_count];
-
-    _donut_view.watching = profile->watching_count;
-    _donut_view.plan = profile->plan_count;
-    _donut_view.watched = profile->watched_count;
-    _donut_view.holdon = profile->hold_on_count;
-    _donut_view.dropped = profile->dropped_count;
-
-    NSDictionary* counts = @{
-        @((NSInteger)anixart::Profile::ListStatus::Watching): @(profile->watching_count),
-        @((NSInteger)anixart::Profile::ListStatus::Plan): @(profile->plan_count),
-        @((NSInteger)anixart::Profile::ListStatus::Watched): @(profile->watched_count),
-        @((NSInteger)anixart::Profile::ListStatus::HoldOn): @(profile->hold_on_count),
-        @((NSInteger)anixart::Profile::ListStatus::Dropped): @(profile->dropped_count)
+-(UITableViewCell*)tableView:(UITableView*)table_view cellForRowAtIndexPath:(NSIndexPath*)index_path {
+    AniArticleCell* cell = [table_view dequeueReusableCellWithIdentifier:@"AniArticleCell" forIndexPath:index_path];
+    if (index_path.row < 0 || index_path.row >= (NSInteger)_articles.size()) return cell;
+    anixart::Article::Ptr article = _articles[index_path.row];
+    anixart::Channel::Ptr channel = article ? article->channel : nullptr;
+    [cell configureWithArticle:article];
+    __weak auto weak_self = self;
+    cell.onSubscribe = ^{
+        FeedViewController* strong_self = weak_self;
+        if (!strong_self || !channel) return;
+        [strong_self toggleSubscribeForChannel:channel];
     };
-    for (UIView* row in _legend_stack.arrangedSubviews) {
-        for (UIView* subview in row.subviews) {
-            if ([subview isKindOfClass:UILabel.class] && subview.tag >= 0x4C535400 && subview.tag < 0x4C535410) {
-                NSInteger status = subview.tag & 0xF;
-                NSNumber* value = counts[@(status)];
-                ((UILabel*)subview).text = value ? [NSString stringWithFormat:@"%d", value.intValue] : @"0";
-            }
-        }
+    cell.onVote = ^(NSInteger value) {
+        FeedViewController* strong_self = weak_self;
+        if (!strong_self || !article) return;
+        [strong_self voteArticle:article value:(int32_t)value];
+    };
+    return cell;
+}
+
+-(void)scrollViewDidScroll:(UIScrollView*)scroll_view {
+    if (_loading || _is_end || _articles.empty() || scroll_view != _table_view) return;
+    CGFloat threshold = scroll_view.contentSize.height - scroll_view.bounds.size.height * 1.5;
+    if (threshold < 0) threshold = 0;
+    if (scroll_view.contentOffset.y > threshold) {
+        [self loadPageWithReset:NO];
     }
 }
 
--(void)onSearchButtonTapped {
-    if (_onSearchTapped) _onSearchTapped();
+-(void)toggleSubscribeForChannel:(anixart::Channel::Ptr)channel {
+    if (!channel) return;
+    bool subscribe = !channel->is_subscribed;
+    anixart::ChannelID channel_id = channel->id;
+    __weak auto weak_self = self;
+    [_api_proxy asyncCall:^BOOL(anixart::Api* api) {
+        if (subscribe) {
+            api->articles().subscribe_to_channel(channel_id);
+        } else {
+            api->articles().unsubscribe_to_channel(channel_id);
+        }
+        return YES;
+    } completion:^(BOOL errored) {
+        if (errored) return;
+        channel->is_subscribed = subscribe;
+        FeedViewController* strong_self = weak_self;
+        if (!strong_self) return;
+        [strong_self->_table_view reloadData];
+    }];
 }
--(void)onBackTapped {
-    if (self.navigationController.viewControllers.count > 1) {
-        [self.navigationController popViewControllerAnimated:YES];
-    }
+
+-(void)voteArticle:(anixart::Article::Ptr)article value:(int32_t)value {
+    if (!article) return;
+    int32_t old_vote = article->vote;
+    int32_t new_vote = (old_vote == value) ? 0 : value;
+    anixart::ArticleID article_id = article->id;
+    __weak auto weak_self = self;
+    [_api_proxy asyncCall:^BOOL(anixart::Api* api) {
+        api->articles().vote_article(article_id, new_vote);
+        return YES;
+    } completion:^(BOOL errored) {
+        if (errored) return;
+        article->vote = new_vote;
+        article->vote_count += new_vote - old_vote;
+        FeedViewController* strong_self = weak_self;
+        if (!strong_self) return;
+        [strong_self->_table_view reloadData];
+    }];
 }
--(void)onFriendsTapped {
-    if (!_profile) return;
-    [self.navigationController pushViewController:[[ProfileFriendsViewController alloc] initWithProfileID:_profile->id isMyProfile:YES] animated:YES];
-}
--(void)onEditTapped {
-    [self.navigationController pushViewController:[SettingsViewController new] animated:YES];
-}
--(void)onMoreTapped {
-    UIAlertController* sheet = [UIAlertController alertControllerWithTitle:nil message:nil preferredStyle:UIAlertControllerStyleActionSheet];
-    [sheet addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"app.settings.title", "") style:UIAlertActionStyleDefault handler:^(UIAlertAction* action) {
-        [self.navigationController pushViewController:[SettingsViewController new] animated:YES];
-    }]];
-    [sheet addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"app.auth.action_ok", "") style:UIAlertActionStyleCancel handler:nil]];
-    [self presentViewController:sheet animated:YES completion:nil];
-}
--(void)onPinTapped {
-    _pin_button.tintColor = [_pin_button.tintColor isEqual:AniCoralColor()] ? AniSecondaryTextColor() : AniCoralColor();
-}
--(void)onStatsTabSelected:(NSInteger)index {
-    if (index == 0 || !_profile) return;
-    if (index == 1) {
-        [_stats_chips setSelectedIndex:0 animated:NO];
-        [self.navigationController pushViewController:[[ReleasesViewController alloc] initWithPages:_api_proxy.api->releases().profile_voted_releases(_profile->id, anixart::Release::ByVoteSort::Descending, 0)] animated:YES];
-    } else if (index == 2) {
-        [_stats_chips setSelectedIndex:0 animated:NO];
-        [self.navigationController pushViewController:[[CollectionsCollectionViewController alloc] initWithPages:_api_proxy.api->collections().profile_collections(_profile->id, 0) axis:UICollectionViewScrollDirectionVertical] animated:YES];
-    }
-}
+
 @end

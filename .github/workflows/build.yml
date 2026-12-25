@@ -87,8 +87,10 @@ jobs:
       - name: Remove old release assets
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          for name in $(gh release view latest --json assets --jq '.assets[].name' 2>/dev/null); do
+          gh release view latest --json assets --jq '.assets[].name' | while IFS= read -r name; do
+            [ -z "$name" ] && continue
             gh release delete-asset latest "$name" -y || true
           done
 
