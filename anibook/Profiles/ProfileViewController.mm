@@ -36,6 +36,7 @@
 
 @class ProfileStatsBlockView;
 @class ProfileActionsView;
+@class AniProfileListsCardView;
 
 @protocol ProfileStatsBlockViewDelegate <NSObject>
 -(void)didCommentsPressedForProfileStatsBlockView:(ProfileStatsBlockView*)profile_stats_block_view;
