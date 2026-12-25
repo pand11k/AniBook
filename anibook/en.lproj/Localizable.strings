@@ -190,6 +190,19 @@
 /* PROFILE */
 "app.profile.search.placeholder" = "Find user...";
 "app.profile.title" = "Profile";
+"app.profile.edit" = "Edit profile";
+"app.profile.joined" = "joined %@";
+"app.profile.tab.stats" = "Statistics";
+"app.profile.tab.votes" = "Votes";
+"app.profile.tab.collections" = "Collections";
+"app.profile.lists_card" = "In lists";
+"app.profile.releases_count" = "releases";
+"app.profile.friends_count" = "%d friends";
+"app.profile.votes_empty" = "No votes yet";
+"app.profile.all_votes" = "Show all votes";
+"app.profile.collections_count" = "Collections: %d";
+"app.profile.open_collections" = "Open collections";
+"app.common.cancel" = "Cancel";
 
 "app.profile.status.online.name" = "Online";
 "app.profile.status.offline.start" = "Last seen";

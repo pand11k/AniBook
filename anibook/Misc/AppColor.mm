@@ -46,7 +46,7 @@
 
 @implementation AppDefaultLightTheme
 -(UIColor*)backgroundColor {
-    return [UIColor whiteColor];
+    return [UIColor colorWithRed:0xf2/255.0 green:0xf2/255.0 blue:0xf5/255.0 alpha:1.0];
 }
 -(UIColor*)foregroundColor1 {
     return [UIColor colorWithRed:0xf5/255.0 green:0xf5/255.0 blue:0xf5/255.0 alpha:1.0];

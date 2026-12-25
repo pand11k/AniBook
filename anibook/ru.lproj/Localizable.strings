@@ -190,6 +190,19 @@
 /* PROFILE */
 "app.profile.search.placeholder" = "Найти пользователя...";
 "app.profile.title" = "Профиль";
+"app.profile.edit" = "Редактировать профиль";
+"app.profile.joined" = "на проекте с %@";
+"app.profile.tab.stats" = "Статистика";
+"app.profile.tab.votes" = "Оценки";
+"app.profile.tab.collections" = "Коллекции";
+"app.profile.lists_card" = "В списках";
+"app.profile.releases_count" = "релизов";
+"app.profile.friends_count" = "%d друзей";
+"app.profile.votes_empty" = "Пока нет оценок";
+"app.profile.all_votes" = "Показать все оценки";
+"app.profile.collections_count" = "Коллекций: %d";
+"app.profile.open_collections" = "Открыть коллекции";
+"app.common.cancel" = "Отмена";
 
 "app.profile.status.online.name" = "Онлайн";
 "app.profile.status.offline.start" = "Был(а) в сети";

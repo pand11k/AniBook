@@ -34,7 +34,7 @@
 
 @class AniFloatingTabBar;
 
-@interface MainTabBarController ()
+@interface MainTabBarController () <UINavigationControllerDelegate>
 @property(nonatomic, strong) LibanixartApi* api_proxy;
 @property(nonatomic, strong) AppDataController* app_data_controller;
 @property(nonatomic, retain) ReleasesSearchController* search_controller;
@@ -303,6 +303,7 @@
     UINavigationController* navs[] = {_main_nav_controller, _discover_nav_controller, _bookmarks_nav_controller, _feed_nav_controller};
     for (int i = 0; i < 4; i++) {
         navs[i].navigationBarHidden = YES;
+        navs[i].delegate = self;
         navs[i].additionalSafeAreaInsets = UIEdgeInsetsMake(0, 0, 70, 0);
     }
 
@@ -331,6 +332,7 @@
         [_floating_tab_bar.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor constant:-6],
         [_floating_tab_bar.heightAnchor constraintEqualToConstant:56]
     ]];
+    [self updateFloatingTabBarVisibility];
 }
 
 -(void)selectTabAtIndex:(NSInteger)index {
@@ -343,6 +345,23 @@
     [super viewDidLayoutSubviews];
     self.tabBar.hidden = YES;
     [self.view bringSubviewToFront:_floating_tab_bar];
+}
+
+-(void)updateFloatingTabBarVisibility {
+    UINavigationController* nav_controller = (UINavigationController*)self.selectedViewController;
+    BOOL is_root = ![nav_controller isKindOfClass:UINavigationController.class] || nav_controller.topViewController == nav_controller.viewControllers.firstObject;
+    _floating_tab_bar.hidden = !is_root;
+    if ([nav_controller isKindOfClass:UINavigationController.class]) {
+        nav_controller.additionalSafeAreaInsets = is_root ? UIEdgeInsetsMake(0, 0, 70, 0) : UIEdgeInsetsZero;
+    }
+}
+
+-(void)navigationController:(UINavigationController*)navigation_controller willShowViewController:(UIViewController*)view_controller animated:(BOOL)animated {
+    [self updateFloatingTabBarVisibility];
+}
+
+-(void)tabBarController:(UITabBarController*)tab_bar_controller didSelectViewController:(UIViewController*)view_controller {
+    [self updateFloatingTabBarVisibility];
 }
 
 -(void)openSearch {
