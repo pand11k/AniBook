@@ -683,7 +683,9 @@ std::string choose_quality(const std::unordered_map<std::string, std::string>& q
 -(void)runPlayer {
     NSMutableDictionary<NSString*, NSString*>* quality_urls = [NSMutableDictionary dictionary];
     for (const auto& entry : _streams_arr) {
-        quality_urls[TO_NSSTRING(entry.first)] = TO_NSSTRING(entry.second);
+        std::string quality = entry.first;
+        std::string url = entry.second;
+        quality_urls[TO_NSSTRING(quality)] = TO_NSSTRING(url);
     }
     std::string current_key = choose_quality_key(_streams_arr, preferred_quality);
     _player_view_controller.quality_urls = quality_urls;
