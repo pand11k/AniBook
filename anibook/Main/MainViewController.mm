@@ -63,7 +63,7 @@ anixart::FilterPages::UPtr construct_filter_request_pages(anixart::Api* api, con
     _header_gradient = [CAGradientLayer layer];
     _header_gradient.locations = @[@0.0, @0.5, @1.0];
     _header_gradient.startPoint = CGPointMake(0, 0);
-    _header_gradient.endPoint = CGPointMake(1, 0.35);
+    _header_gradient.endPoint = CGPointMake(0.85, 1.0);
     [self.view.layer insertSublayer:_header_gradient atIndex:0];
     [self updateHeaderGradient];
 
@@ -138,7 +138,7 @@ anixart::FilterPages::UPtr construct_filter_request_pages(anixart::Api* api, con
 }
 -(void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
-    _header_gradient.frame = CGRectMake(0, 0, self.view.bounds.size.width, 280);
+    _header_gradient.frame = self.view.bounds;
 }
 -(void)reloadData {
     anixart::Api* api = _api_proxy.api;
