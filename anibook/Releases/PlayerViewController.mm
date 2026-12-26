@@ -1,21 +1,26 @@
 //
-//  PlayerViewController.m
+//  PlayerViewController.mm
 //  anibook
 //
-//  Created by Toilettrauma on 07.10.2024.
+//  Custom AniX-style player built on AVPlayerLayer.
 //
 
 #import <AVFoundation/AVFoundation.h>
 #import <AVKit/AVKit.h>
 #import <MediaPlayer/MediaPlayer.h>
 #import <CoreMedia/CoreMedia.h>
+#import <QuartzCore/QuartzCore.h>
+#import <UIKit/UIKit.h>
+#import <cmath>
+#import <string>
+#import <unordered_map>
 #import "PlayerViewController.h"
-#import "AppColor.h"
 #import "LibanixartApi.h"
 #import "StringCvt.h"
 
 static NSString* const kAniPlayerRewindTimeKey = @"selected_player_rewind_time";
 static NSString* const kAniPlayerPlaybackSpeedKey = @"selected_player_playback_speed";
+static const NSInteger kAniPlayerChromeTag = 7301;
 
 static NSInteger AniPlayerRewindTimeSeconds(void) {
     NSInteger value = [[NSUserDefaults standardUserDefaults] integerForKey:kAniPlayerRewindTimeKey];
@@ -23,10 +28,18 @@ static NSInteger AniPlayerRewindTimeSeconds(void) {
     return value;
 }
 
-static CGFloat AniPlayerSavedPlaybackSpeed(void) {
+static CGFloat AniPlayerStoredPlaybackSpeed(void) {
     double value = [[NSUserDefaults standardUserDefaults] doubleForKey:kAniPlayerPlaybackSpeedKey];
     if (value < 0.25 || value > 3.0) value = 1.0;
     return (CGFloat)value;
+}
+
+static void AniPlayerStorePlaybackSpeed(CGFloat speed) {
+    [[NSUserDefaults standardUserDefaults] setDouble:speed forKey:kAniPlayerPlaybackSpeedKey];
+}
+
+static UIColor* AniPlayerAccentColor(void) {
+    return [UIColor colorWithRed:0xf0 / 255.0 green:0x4e / 255.0 blue:0x5c / 255.0 alpha:1.0];
 }
 
 static NSString* AniPlayerFormatTime(double seconds) {
@@ -41,26 +54,30 @@ static NSString* AniPlayerFormatTime(double seconds) {
     return [NSString stringWithFormat:@"%02ld:%02ld", (long)minutes, (long)secs];
 }
 
-static UIButton* AniPlayerPillButton(NSString* title, NSString* symbol) {
-    UIButton* button = [UIButton buttonWithType:UIButtonTypeSystem];
+static UIButtonConfiguration* AniPlayerPillConfiguration(NSString* title, NSString* symbol) {
     UIButtonConfiguration* config = [UIButtonConfiguration plainButtonConfiguration];
     if (symbol.length > 0) {
-        config.image = [UIImage systemImageNamed:symbol withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:14 weight:UIImageSymbolWeightSemibold]];
-        config.imagePadding = 6;
+        config.image = [UIImage systemImageNamed:symbol withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:13 weight:UIImageSymbolWeightSemibold]];
+        config.imagePadding = 5;
         config.imagePlacement = NSDirectionalRectEdgeLeading;
     }
     config.title = title;
     config.titleLineBreakMode = NSLineBreakByTruncatingTail;
     config.baseForegroundColor = [UIColor whiteColor];
     config.background.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.65];
-    config.background.cornerRadius = 19;
-    config.contentInsets = NSDirectionalEdgeInsetsMake(8, 10, 8, 10);
-    config.titleTextAttributesTransformer = ^NSDictionary<NSAttributedStringKey,id>*(NSDictionary<NSAttributedStringKey,id>* incoming) {
+    config.background.cornerRadius = 18;
+    config.contentInsets = NSDirectionalEdgeInsetsMake(7, 10, 7, 10);
+    config.titleTextAttributesTransformer = ^NSDictionary<NSAttributedStringKey, id>*(NSDictionary<NSAttributedStringKey, id>* incoming) {
         NSMutableDictionary* outgoing = [incoming mutableCopy];
         outgoing[NSFontAttributeName] = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
         return outgoing;
     };
-    button.configuration = config;
+    return config;
+}
+
+static UIButton* AniPlayerPillButton(NSString* title, NSString* symbol) {
+    UIButton* button = [UIButton buttonWithType:UIButtonTypeSystem];
+    button.configuration = AniPlayerPillConfiguration(title, symbol);
     return button;
 }
 
@@ -71,6 +88,28 @@ static void AniPlayerSetPillTitle(UIButton* button, NSString* title) {
     button.configuration = config;
 }
 
+static UIButton* AniPlayerRoundButton(NSString* symbol, CGFloat size) {
+    UIButton* button = [UIButton buttonWithType:UIButtonTypeSystem];
+    UIButtonConfiguration* config = [UIButtonConfiguration plainButtonConfiguration];
+    config.image = [UIImage systemImageNamed:symbol withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:size * 0.42 weight:UIImageSymbolWeightSemibold]];
+    config.baseForegroundColor = [UIColor whiteColor];
+    config.background.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.5];
+    config.background.cornerRadius = size / 2.0;
+    config.contentInsets = NSDirectionalEdgeInsetsMake(0, 0, 0, 0);
+    button.configuration = config;
+    button.translatesAutoresizingMaskIntoConstraints = NO;
+    [button.widthAnchor constraintEqualToConstant:size].active = YES;
+    [button.heightAnchor constraintEqualToConstant:size].active = YES;
+    return button;
+}
+
+static void AniPlayerSetRoundSymbol(UIButton* button, NSString* symbol, CGFloat point_size) {
+    if (!button) return;
+    UIButtonConfiguration* config = button.configuration;
+    config.image = [UIImage systemImageNamed:symbol withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:point_size weight:UIImageSymbolWeightBold]];
+    button.configuration = config;
+}
+
 typedef NS_ENUM(NSInteger, AniPlayerPanMode) {
     AniPlayerPanModeNone = 0,
     AniPlayerPanModeSeek = 1,
@@ -78,150 +117,143 @@ typedef NS_ENUM(NSInteger, AniPlayerPanMode) {
     AniPlayerPanModeVolume = 3
 };
 
-@interface PlayerViewController : UIViewController <UIGestureRecognizerDelegate>
-@property(nonatomic, retain) AVPlayerViewController* av_player_controller;
-@property(nonatomic, retain) UIButton* skip_opening_button;
-@property(nonatomic, retain) UIButton* quality_button;
-@property(nonatomic, retain) UIButton* speed_button;
-@property(nonatomic, retain) UIStackView* controls_stack;
-@property(nonatomic, retain) UILabel* feedback_label;
-@property(nonatomic, retain) NSDictionary<NSString*, NSString*>* quality_urls;
-@property(nonatomic, copy) NSString* current_quality;
-@property(nonatomic) CGFloat playback_speed;
+@interface AniPlayerSurfaceView : UIView
+@property(nonatomic, readonly) AVPlayerLayer* playerLayer;
+@end
+
+@implementation AniPlayerSurfaceView
+
++(Class)layerClass {
+    return [AVPlayerLayer class];
+}
+
+-(AVPlayerLayer*)playerLayer {
+    return (AVPlayerLayer*)self.layer;
+}
+
+@end
+
+@interface PlayerViewController : UIViewController <UIGestureRecognizerDelegate, AVPictureInPictureControllerDelegate>
 @property(nonatomic, strong) AVPlayer* player;
-@property(nonatomic, weak) id<AVPlayerViewControllerDelegate> delegate;
-@property(nonatomic) AniPlayerPanMode pan_mode;
-@property(nonatomic) double pan_seek_target;
-@property(nonatomic) float pan_initial_brightness;
-@property(nonatomic) float pan_initial_volume;
-@property(nonatomic) BOOL was_playing_before_hold;
-@property(nonatomic) NSInteger feedback_generation;
--(void)setDelegate:(id<AVPlayerViewControllerDelegate>)delegate;
--(void)setupSkipOpeningButton;
--(void)applyPlaybackSpeed;
--(void)reloadControlMenus;
--(void)selectQuality:(NSString*)quality;
--(void)selectSpeed:(CGFloat)speed;
--(void)showFeedback:(NSString*)text autoHide:(NSTimeInterval)delay;
--(NSString*)displayQuality:(NSString*)quality;
--(NSString*)speedTitle:(CGFloat)speed;
--(double)clampedTargetForSeconds:(double)seconds;
--(void)seekPlayerToSeconds:(double)target;
+@property(nonatomic, copy) NSDictionary<NSString*, NSString*>* quality_urls;
+@property(nonatomic, copy) NSString* current_quality;
+@property(nonatomic, copy) void (^on_close)(void);
+-(void)closePlayer;
 @end
 
-@interface PlayerController ()
-@property(atomic) anixart::ReleaseID release_id;
-@property(atomic) anixart::EpisodeSourceID source_id;
-@property(atomic) long source_position;
-@property(nonatomic, retain) LibanixartApi* api_proxy;
-@property(nonatomic) std::unordered_map<std::string, std::string> streams_arr;
-@property(nonatomic, retain) NSURL* selected_stream_url;
-@property(nonatomic, weak) PlayerViewController* player_view_controller;
-@property(nonatomic, retain) AVPictureInPictureController* pip_controller;
-@property(nonatomic) BOOL just_restored_pip;
-
+@interface PlayerViewController () {
+@public
+    id _time_observer;
+    BOOL _observing_player;
+    BOOL _controls_visible;
+    BOOL _is_seeking;
+    BOOL _did_finish;
+    NSInteger _hide_generation;
+    NSInteger _feedback_generation;
+    CGFloat _playback_speed;
+    AniPlayerPanMode _pan_mode;
+    double _pan_seek_target;
+    float _pan_initial_brightness;
+    float _pan_initial_volume;
+    BOOL _was_playing_before_hold;
+}
+@property(nonatomic, strong) AniPlayerSurfaceView* surface;
+@property(nonatomic, strong) UIView* top_bar;
+@property(nonatomic, strong) UIView* bottom_bar;
+@property(nonatomic, strong) UIStackView* top_right_stack;
+@property(nonatomic, strong) UIButton* close_button;
+@property(nonatomic, strong) UIButton* quality_button;
+@property(nonatomic, strong) UIButton* speed_button;
+@property(nonatomic, strong) UIButton* pip_button;
+@property(nonatomic, strong) UIButton* play_button;
+@property(nonatomic, strong) UIButton* skip_opening_button;
+@property(nonatomic, strong) UISlider* progress_slider;
+@property(nonatomic, strong) UILabel* time_label;
+@property(nonatomic, strong) UILabel* duration_label;
+@property(nonatomic, strong) UILabel* feedback_label;
+@property(nonatomic, strong) UIActivityIndicatorView* spinner;
+@property(nonatomic, copy) NSArray<UIView*>* chrome_views;
+@property(nonatomic, strong) AVPictureInPictureController* pip_controller;
 @end
-
-static const std::string_view preferred_quality = "720";
-
-std::string choose_quality_key(const std::unordered_map<std::string, std::string>& quals, const std::string_view preffered) {
-    auto preferred = quals.find(std::string(preffered.data()));
-    if (preferred != quals.end()) {
-        return preferred->first;
-    }
-    long best_quality = -1;
-    std::string quality_key;
-    for (const auto& [q, u] : quals) {
-        long value = 0;
-        try {
-            value = std::stol(q);
-        } catch (...) {
-            continue;
-        }
-        if (value > best_quality) {
-            best_quality = value;
-            quality_key = q;
-        }
-    }
-    return quality_key;
-}
-
-std::string choose_quality(const std::unordered_map<std::string, std::string>& quals, const std::string_view preffered) {
-    std::string key = choose_quality_key(quals, preffered);
-    if (key.empty()) return {};
-    auto it = quals.find(key);
-    if (it == quals.end()) return {};
-    return it->second;
-}
 
 @implementation PlayerViewController
 
 -(instancetype)init {
     self = [super init];
     if (self) {
-        _av_player_controller = [AVPlayerViewController new];
-        _playback_speed = AniPlayerSavedPlaybackSpeed();
+        _playback_speed = AniPlayerStoredPlaybackSpeed();
+        _pan_mode = AniPlayerPanModeNone;
     }
     return self;
+}
+
+-(void)dealloc {
+    [self detachPlayer];
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+}
+
+-(BOOL)prefersStatusBarHidden {
+    return YES;
+}
+
+-(BOOL)prefersHomeIndicatorAutoHidden {
+    return YES;
+}
+
+-(UIInterfaceOrientationMask)supportedInterfaceOrientations {
+    return UIInterfaceOrientationMaskAllButUpsideDown;
 }
 
 -(void)viewDidLoad {
     [super viewDidLoad];
     self.view.backgroundColor = [UIColor blackColor];
+    self.modalPresentationCapturesStatusBarAppearance = YES;
 
-    if (!_av_player_controller) {
-        _av_player_controller = [AVPlayerViewController new];
-    }
-    _av_player_controller.view.backgroundColor = [UIColor blackColor];
-    _av_player_controller.view.frame = self.view.bounds;
-    _av_player_controller.view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    [self addChildViewController:_av_player_controller];
-    [self.view addSubview:_av_player_controller.view];
-    [_av_player_controller didMoveToParentViewController:self];
-    _av_player_controller.view.userInteractionEnabled = YES;
+    self.surface = [AniPlayerSurfaceView new];
+    self.surface.translatesAutoresizingMaskIntoConstraints = NO;
+    self.surface.playerLayer.videoGravity = AVLayerVideoGravityResizeAspect;
+    self.surface.playerLayer.backgroundColor = [UIColor blackColor].CGColor;
+    [self.view addSubview:self.surface];
+    [NSLayoutConstraint activateConstraints:@[
+        [self.surface.topAnchor constraintEqualToAnchor:self.view.topAnchor],
+        [self.surface.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [self.surface.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [self.surface.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor]
+    ]];
 
-    [self setupSkipOpeningButton];
+    [self setupAudioSession];
+    [self setupControls];
     [self setupGestures];
-}
+    [self setupPiP];
 
--(AVPlayer*)player {
-    return _av_player_controller.player;
-}
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(onItemFinished:) name:AVPlayerItemDidPlayToEndTimeNotification object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(onItemFailed:) name:AVPlayerItemFailedToPlayToEndTimeNotification object:nil];
 
--(void)setPlayer:(AVPlayer*)player {
-    _av_player_controller.player = player;
-}
+    [self reloadControlMenus];
+    [self updatePlayButton];
+    [self showControlsTemporarily];
 
--(void)setDelegate:(id<AVPlayerViewControllerDelegate>)delegate {
-    _delegate = delegate;
-    if (!_av_player_controller) {
-        _av_player_controller = [AVPlayerViewController new];
-    }
-    _av_player_controller.delegate = delegate;
-}
-
--(void)viewDidAppear:(BOOL)animated {
-    [super viewDidAppear:animated];
-    [self setupSkipOpeningButton];
-}
-
--(void)viewDidLayoutSubviews {
-    [super viewDidLayoutSubviews];
-    if (self.controls_stack) {
-        [self.view bringSubviewToFront:self.controls_stack];
-    }
-    if (self.feedback_label && !self.feedback_label.hidden) {
-        [self.view bringSubviewToFront:self.feedback_label];
+    if (self.player) {
+        [self attachPlayer:self.player];
     }
 }
 
-#pragma mark - Top controls
+-(void)setupAudioSession {
+    NSError* error = nil;
+    AVAudioSession* session = [AVAudioSession sharedInstance];
+    [session setCategory:AVAudioSessionCategoryPlayback error:&error];
+    [session setActive:YES error:&error];
+}
 
--(void)setupSkipOpeningButton {
-    if (self.controls_stack) {
-        [self.view bringSubviewToFront:self.controls_stack];
-        return;
-    }
+-(void)setupControls {
+    self.top_bar = [UIView new];
+    self.top_bar.tag = kAniPlayerChromeTag;
+    self.top_bar.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.view addSubview:self.top_bar];
+
+    self.close_button = AniPlayerRoundButton(@"xmark", 40);
+    [self.close_button addTarget:self action:@selector(onCloseTapped) forControlEvents:UIControlEventTouchUpInside];
+    [self.top_bar addSubview:self.close_button];
 
     self.quality_button = AniPlayerPillButton(@"", nil);
     self.quality_button.showsMenuAsPrimaryAction = YES;
@@ -230,57 +262,287 @@ std::string choose_quality(const std::unordered_map<std::string, std::string>& q
     self.speed_button = AniPlayerPillButton(@"1.0×", nil);
     self.speed_button.showsMenuAsPrimaryAction = YES;
 
-    self.skip_opening_button = AniPlayerPillButton(NSLocalizedString(@"app.player.skip_opening", @""), @"goforward");
-    [self.skip_opening_button addTarget:self action:@selector(onSkipOpeningTapped) forControlEvents:UIControlEventTouchUpInside];
-    [self.skip_opening_button setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
+    self.pip_button = AniPlayerRoundButton(@"pip.enter", 40);
+    [self.pip_button addTarget:self action:@selector(onPiPTapped) forControlEvents:UIControlEventTouchUpInside];
 
-    self.controls_stack = [UIStackView new];
-    self.controls_stack.axis = UILayoutConstraintAxisHorizontal;
-    self.controls_stack.alignment = UIStackViewAlignmentCenter;
-    self.controls_stack.spacing = 6;
-    [self.controls_stack addArrangedSubview:self.quality_button];
-    [self.controls_stack addArrangedSubview:self.speed_button];
-    [self.controls_stack addArrangedSubview:self.skip_opening_button];
-    self.controls_stack.translatesAutoresizingMaskIntoConstraints = NO;
-    [self.view addSubview:self.controls_stack];
+    self.top_right_stack = [UIStackView new];
+    self.top_right_stack.axis = UILayoutConstraintAxisHorizontal;
+    self.top_right_stack.alignment = UIStackViewAlignmentCenter;
+    self.top_right_stack.spacing = 8;
+    self.top_right_stack.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.top_right_stack addArrangedSubview:self.quality_button];
+    [self.top_right_stack addArrangedSubview:self.speed_button];
+    [self.top_right_stack addArrangedSubview:self.pip_button];
+    [self.top_bar addSubview:self.top_right_stack];
+
+    self.bottom_bar = [UIView new];
+    self.bottom_bar.tag = kAniPlayerChromeTag;
+    self.bottom_bar.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.view addSubview:self.bottom_bar];
+
+    self.progress_slider = [UISlider new];
+    self.progress_slider.translatesAutoresizingMaskIntoConstraints = NO;
+    self.progress_slider.minimumValue = 0.0;
+    self.progress_slider.maximumValue = 1.0;
+    self.progress_slider.value = 0.0;
+    self.progress_slider.minimumTrackTintColor = [UIColor whiteColor];
+    self.progress_slider.maximumTrackTintColor = [UIColor colorWithWhite:1.0 alpha:0.35];
+    self.progress_slider.thumbTintColor = [UIColor whiteColor];
+    [self.progress_slider addTarget:self action:@selector(onSliderValueChanged:) forControlEvents:UIControlEventValueChanged];
+    [self.progress_slider addTarget:self action:@selector(onSliderTouchEnded:) forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside | UIControlEventTouchCancel];
+    [self.bottom_bar addSubview:self.progress_slider];
+
+    UIFont* time_font = [UIFont monospacedDigitSystemFontOfSize:12 weight:UIFontWeightMedium];
+    self.time_label = [UILabel new];
+    self.time_label.font = time_font;
+    self.time_label.textColor = [UIColor whiteColor];
+    self.time_label.text = @"--:--";
+    self.time_label.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.bottom_bar addSubview:self.time_label];
+
+    self.duration_label = [UILabel new];
+    self.duration_label.font = time_font;
+    self.duration_label.textColor = [UIColor colorWithWhite:1.0 alpha:0.8];
+    self.duration_label.text = @"--:--";
+    self.duration_label.textAlignment = NSTextAlignmentRight;
+    self.duration_label.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.bottom_bar addSubview:self.duration_label];
+
+    self.play_button = AniPlayerRoundButton(@"play.fill", 76);
+    self.play_button.tag = kAniPlayerChromeTag;
+    AniPlayerSetRoundSymbol(self.play_button, @"play.fill", 30);
+    [self.play_button addTarget:self action:@selector(onPlayPauseTapped) forControlEvents:UIControlEventTouchUpInside];
+    [self.view addSubview:self.play_button];
+
+    self.skip_opening_button = AniPlayerPillButton(NSLocalizedString(@"app.player.skip_opening", @""), @"goforward");
+    self.skip_opening_button.tag = kAniPlayerChromeTag;
+    self.skip_opening_button.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.skip_opening_button addTarget:self action:@selector(onSkipOpeningTapped) forControlEvents:UIControlEventTouchUpInside];
+    [self.view addSubview:self.skip_opening_button];
+
+    self.feedback_label = [UILabel new];
+    self.feedback_label.textAlignment = NSTextAlignmentCenter;
+    self.feedback_label.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
+    self.feedback_label.textColor = [UIColor whiteColor];
+    self.feedback_label.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.7];
+    self.feedback_label.layer.cornerRadius = 13;
+    self.feedback_label.layer.masksToBounds = YES;
+    self.feedback_label.numberOfLines = 1;
+    self.feedback_label.adjustsFontSizeToFitWidth = YES;
+    self.feedback_label.minimumScaleFactor = 0.75;
+    self.feedback_label.userInteractionEnabled = NO;
+    self.feedback_label.hidden = YES;
+    self.feedback_label.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.view addSubview:self.feedback_label];
+
+    self.spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleLarge];
+    self.spinner.color = [UIColor whiteColor];
+    self.spinner.hidesWhenStopped = YES;
+    self.spinner.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.view addSubview:self.spinner];
 
     [NSLayoutConstraint activateConstraints:@[
-        [self.controls_stack.trailingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor constant:-12],
-        [self.controls_stack.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:12],
-        [self.controls_stack.leadingAnchor constraintGreaterThanOrEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor constant:12]
+        [self.top_bar.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:8],
+        [self.top_bar.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:12],
+        [self.top_bar.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-12],
+        [self.top_bar.heightAnchor constraintEqualToConstant:40],
+
+        [self.close_button.leadingAnchor constraintEqualToAnchor:self.top_bar.leadingAnchor],
+        [self.close_button.centerYAnchor constraintEqualToAnchor:self.top_bar.centerYAnchor],
+
+        [self.top_right_stack.trailingAnchor constraintEqualToAnchor:self.top_bar.trailingAnchor],
+        [self.top_right_stack.centerYAnchor constraintEqualToAnchor:self.top_bar.centerYAnchor],
+        [self.top_right_stack.leadingAnchor constraintGreaterThanOrEqualToAnchor:self.close_button.trailingAnchor constant:8],
+        [self.top_right_stack.topAnchor constraintGreaterThanOrEqualToAnchor:self.top_bar.topAnchor],
+        [self.top_right_stack.bottomAnchor constraintLessThanOrEqualToAnchor:self.top_bar.bottomAnchor],
+
+        [self.bottom_bar.leadingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor constant:16],
+        [self.bottom_bar.trailingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor constant:-16],
+        [self.bottom_bar.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor constant:-8],
+        [self.bottom_bar.heightAnchor constraintEqualToConstant:62],
+
+        [self.progress_slider.topAnchor constraintEqualToAnchor:self.bottom_bar.topAnchor],
+        [self.progress_slider.leadingAnchor constraintEqualToAnchor:self.bottom_bar.leadingAnchor],
+        [self.progress_slider.trailingAnchor constraintEqualToAnchor:self.bottom_bar.trailingAnchor],
+
+        [self.time_label.topAnchor constraintEqualToAnchor:self.progress_slider.bottomAnchor constant:2],
+        [self.time_label.leadingAnchor constraintEqualToAnchor:self.bottom_bar.leadingAnchor],
+        [self.duration_label.topAnchor constraintEqualToAnchor:self.progress_slider.bottomAnchor constant:2],
+        [self.duration_label.trailingAnchor constraintEqualToAnchor:self.bottom_bar.trailingAnchor],
+
+        [self.play_button.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
+        [self.play_button.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor],
+
+        [self.skip_opening_button.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
+        [self.skip_opening_button.bottomAnchor constraintEqualToAnchor:self.bottom_bar.topAnchor constant:-16],
+
+        [self.feedback_label.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
+        [self.feedback_label.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor constant:-88],
+        [self.feedback_label.widthAnchor constraintGreaterThanOrEqualToConstant:140],
+        [self.feedback_label.widthAnchor constraintLessThanOrEqualToConstant:290],
+        [self.feedback_label.heightAnchor constraintEqualToConstant:44],
+
+        [self.spinner.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
+        [self.spinner.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor]
     ]];
 
-    [self reloadControlMenus];
+    self.chrome_views = @[self.top_bar, self.bottom_bar, self.play_button, self.skip_opening_button];
 }
 
--(void)ensureFeedbackLabel {
-    if (self.feedback_label) return;
-    UILabel* label = [UILabel new];
-    label.textAlignment = NSTextAlignmentCenter;
-    label.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
-    label.textColor = [UIColor whiteColor];
-    label.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.7];
-    label.layer.cornerRadius = 13;
-    label.layer.masksToBounds = YES;
-    label.numberOfLines = 1;
-    label.adjustsFontSizeToFitWidth = YES;
-    label.minimumScaleFactor = 0.75;
-    label.userInteractionEnabled = NO;
-    label.hidden = YES;
-    label.translatesAutoresizingMaskIntoConstraints = NO;
-    [self.view addSubview:label];
-    [NSLayoutConstraint activateConstraints:@[
-        [label.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
-        [label.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor],
-        [label.widthAnchor constraintGreaterThanOrEqualToConstant:140],
-        [label.widthAnchor constraintLessThanOrEqualToConstant:280],
-        [label.heightAnchor constraintEqualToConstant:44]
-    ]];
-    self.feedback_label = label;
+#pragma mark - Player lifecycle
+
+-(void)setPlayer:(AVPlayer*)player {
+    if (_player == player) {
+        if (player && self.isViewLoaded) [self attachPlayer:player];
+        return;
+    }
+    [self detachPlayer];
+    _player = player;
+    _did_finish = NO;
+    if (self.isViewLoaded && player) {
+        [self attachPlayer:player];
+    }
+}
+
+-(void)attachPlayer:(AVPlayer*)player {
+    if (!player || !self.isViewLoaded) return;
+    [self detachPlayer];
+    self.surface.playerLayer.player = player;
+    _playback_speed = AniPlayerStoredPlaybackSpeed();
+    __weak PlayerViewController* weak_self = self;
+    _time_observer = [player addPeriodicTimeObserverForInterval:CMTimeMakeWithSeconds(0.25, NSEC_PER_SEC) queue:dispatch_get_main_queue() usingBlock:^(CMTime time) {
+        [weak_self syncProgress];
+    }];
+    [player addObserver:self forKeyPath:@"timeControlStatus" options:NSKeyValueObservingOptionNew context:nil];
+    _observing_player = YES;
+    [self reloadControlMenus];
+    [self syncProgress];
+    [player playImmediatelyAtRate:_playback_speed];
+    [self updatePlayButton];
+    [self showControlsTemporarily];
+}
+
+-(void)detachPlayer {
+    AVPlayer* player = _player;
+    if (player) {
+        if (_time_observer) {
+            [player removeTimeObserver:_time_observer];
+            _time_observer = nil;
+        }
+        if (_observing_player) {
+            [player removeObserver:self forKeyPath:@"timeControlStatus"];
+            _observing_player = NO;
+        }
+    }
+    if (self.isViewLoaded) {
+        self.surface.playerLayer.player = nil;
+    }
+}
+
+-(void)observeValueForKeyPath:(NSString*)key_path ofObject:(id)object change:(NSDictionary<NSKeyValueChangeKey, id>*)change context:(void*)context {
+    if ([key_path isEqualToString:@"timeControlStatus"]) {
+        __weak PlayerViewController* weak_self = self;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [weak_self syncProgress];
+        });
+        return;
+    }
+    [super observeValueForKeyPath:key_path ofObject:object change:change context:context];
+}
+
+-(void)syncProgress {
+    AVPlayer* player = self.player;
+    if (!player) return;
+    AVPlayerItem* item = player.currentItem;
+    double duration = item ? CMTimeGetSeconds(item.duration) : 0.0;
+    double current = CMTimeGetSeconds(player.currentTime);
+    if (!isfinite(current) || current < 0.0) current = 0.0;
+    BOOL valid_duration = isfinite(duration) && duration > 0.5;
+    if (!_is_seeking) {
+        if (valid_duration) {
+            self.progress_slider.maximumValue = (float)duration;
+            self.progress_slider.value = (float)MIN(MAX(current, 0.0), duration);
+            self.time_label.text = AniPlayerFormatTime(current);
+            self.duration_label.text = AniPlayerFormatTime(duration);
+        } else {
+            self.progress_slider.maximumValue = 1.0;
+            self.progress_slider.value = 0.0;
+            self.time_label.text = AniPlayerFormatTime(current);
+            self.duration_label.text = @"--:--";
+        }
+    }
+    BOOL is_loading = player.timeControlStatus == AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate;
+    if (item && item.status == AVPlayerItemStatusUnknown && player.rate > 0.0) {
+        is_loading = YES;
+    }
+    if (is_loading) {
+        [self.spinner startAnimating];
+    } else {
+        [self.spinner stopAnimating];
+    }
+    [self updatePlayButton];
+}
+
+-(void)updatePlayButton {
+    if (!self.play_button) return;
+    AVPlayer* player = self.player;
+    NSString* symbol = @"play.fill";
+    if (_did_finish) {
+        symbol = @"arrow.counterclockwise";
+    } else if (player && (player.rate > 0.0 || player.timeControlStatus == AVPlayerTimeControlStatusPlaying)) {
+        symbol = @"pause.fill";
+    }
+    AniPlayerSetRoundSymbol(self.play_button, symbol, 30);
+}
+
+-(void)onItemFinished:(NSNotification*)notification {
+    if (notification.object != self.player.currentItem) return;
+    _did_finish = YES;
+    [self updatePlayButton];
+    [self showControlsTemporarily];
+}
+
+-(void)onItemFailed:(NSNotification*)notification {
+    if (notification.object != self.player.currentItem) return;
+    [self.spinner stopAnimating];
+    [self showFeedback:NSLocalizedString(@"app.player.stream_not_found_error.title", @"") autoHide:2.0];
+}
+
+#pragma mark - Controls visibility & feedback
+
+-(void)showControlsTemporarily {
+    _controls_visible = YES;
+    for (UIView* view in self.chrome_views) {
+        view.alpha = 1.0;
+    }
+    [self scheduleHideControls];
+}
+
+-(void)hideControls {
+    _hide_generation += 1;
+    _controls_visible = NO;
+    for (UIView* view in self.chrome_views) {
+        view.alpha = 0.0;
+    }
+}
+
+-(void)scheduleHideControls {
+    _hide_generation += 1;
+    NSInteger generation = _hide_generation;
+    __weak PlayerViewController* weak_self = self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        PlayerViewController* strong_self = weak_self;
+        if (!strong_self || strong_self->_hide_generation != generation) return;
+        if (strong_self->_is_seeking || strong_self->_pan_mode != AniPlayerPanModeNone) return;
+        AVPlayer* player = strong_self.player;
+        if (player && player.rate > 0.0) {
+            [strong_self hideControls];
+        }
+    });
 }
 
 -(void)showFeedback:(NSString*)text autoHide:(NSTimeInterval)delay {
-    [self ensureFeedbackLabel];
+    if (!self.feedback_label) return;
     self.feedback_generation += 1;
     NSInteger generation = self.feedback_generation;
     self.feedback_label.text = text;
@@ -296,6 +558,8 @@ std::string choose_quality(const std::unordered_map<std::string, std::string>& q
         });
     }
 }
+
+#pragma mark - Menus
 
 -(NSString*)displayQuality:(NSString*)quality {
     if (quality.length == 0) return @"";
@@ -314,9 +578,9 @@ std::string choose_quality(const std::unordered_map<std::string, std::string>& q
 }
 
 -(void)reloadControlMenus {
-    if (!self.controls_stack) return;
+    if (!self.speed_button) return;
 
-    if (self.quality_urls.count > 1 && self.quality_button) {
+    if (self.quality_urls.count > 1) {
         self.quality_button.hidden = NO;
         AniPlayerSetPillTitle(self.quality_button, [self displayQuality:self.current_quality]);
         NSArray<NSString*>* keys = [self.quality_urls.allKeys sortedArrayUsingComparator:^NSComparisonResult(NSString* a, NSString* b) {
@@ -329,8 +593,7 @@ std::string choose_quality(const std::unordered_map<std::string, std::string>& q
         __weak PlayerViewController* weak_self = self;
         NSMutableArray<UIMenuElement*>* actions = [NSMutableArray array];
         for (NSString* key in keys) {
-            NSString* title = [weak_self displayQuality:key];
-            UIAction* action = [UIAction actionWithTitle:title image:nil identifier:nil handler:^(__kindof UIAction* selected_action) {
+            UIAction* action = [UIAction actionWithTitle:[self displayQuality:key] image:nil identifier:nil handler:^(__kindof UIAction* selected_action) {
                 PlayerViewController* strong_self = weak_self;
                 if (strong_self) [strong_self selectQuality:key];
             }];
@@ -338,47 +601,37 @@ std::string choose_quality(const std::unordered_map<std::string, std::string>& q
             [actions addObject:action];
         }
         self.quality_button.menu = [UIMenu menuWithTitle:NSLocalizedString(@"app.player.quality", @"") children:actions];
-    } else if (self.quality_button) {
+    } else {
         self.quality_button.hidden = YES;
         self.quality_button.menu = nil;
     }
 
-    if (self.speed_button) {
-        AniPlayerSetPillTitle(self.speed_button, [self speedTitle:self.playback_speed]);
-        NSArray<NSNumber*>* speeds = @[@0.5, @0.75, @1.0, @1.25, @1.5, @2.0];
-        __weak PlayerViewController* weak_self = self;
-        NSMutableArray<UIMenuElement*>* actions = [NSMutableArray array];
-        for (NSNumber* speed_number in speeds) {
-            CGFloat speed = speed_number.doubleValue;
-            NSString* title = [self speedTitle:speed];
-            UIAction* action = [UIAction actionWithTitle:title image:nil identifier:nil handler:^(__kindof UIAction* selected_action) {
-                PlayerViewController* strong_self = weak_self;
-                if (strong_self) [strong_self selectSpeed:speed];
-            }];
-            action.state = fabs(speed - self.playback_speed) < 0.001 ? UIMenuElementStateOn : UIMenuElementStateOff;
-            [actions addObject:action];
-        }
-        self.speed_button.menu = [UIMenu menuWithTitle:NSLocalizedString(@"app.player.speed", @"") children:actions];
+    AniPlayerSetPillTitle(self.speed_button, [self speedTitle:_playback_speed]);
+    NSArray<NSNumber*>* speeds = @[@0.5, @0.75, @1.0, @1.25, @1.5, @2.0];
+    __weak PlayerViewController* weak_self = self;
+    NSMutableArray<UIMenuElement*>* actions = [NSMutableArray array];
+    for (NSNumber* speed_number in speeds) {
+        CGFloat speed = speed_number.doubleValue;
+        UIAction* action = [UIAction actionWithTitle:[self speedTitle:speed] image:nil identifier:nil handler:^(__kindof UIAction* selected_action) {
+            PlayerViewController* strong_self = weak_self;
+            if (strong_self) [strong_self selectSpeed:speed];
+        }];
+        action.state = fabs(speed - _playback_speed) < 0.001 ? UIMenuElementStateOn : UIMenuElementStateOff;
+        [actions addObject:action];
     }
+    self.speed_button.menu = [UIMenu menuWithTitle:NSLocalizedString(@"app.player.speed", @"") children:actions];
 }
 
 -(void)selectSpeed:(CGFloat)speed {
-    self.playback_speed = speed;
-    [[NSUserDefaults standardUserDefaults] setDouble:speed forKey:kAniPlayerPlaybackSpeedKey];
+    _playback_speed = speed;
+    AniPlayerStorePlaybackSpeed(speed);
     [self reloadControlMenus];
     AVPlayer* player = self.player;
     if (player && player.rate > 0.0) {
-        player.rate = speed;
+        [player playImmediatelyAtRate:speed];
     }
     [self showFeedback:[NSString stringWithFormat:NSLocalizedString(@"app.player.speed_feedback", @""), [self speedTitle:speed]] autoHide:1.0];
-}
-
--(void)applyPlaybackSpeed {
-    AVPlayer* player = self.player;
-    if (!player) return;
-    if (player.rate > 0.0 || player.timeControlStatus == AVPlayerTimeControlStatusPlaying) {
-        player.rate = self.playback_speed;
-    }
+    [self scheduleHideControls];
 }
 
 -(void)selectQuality:(NSString*)quality {
@@ -391,19 +644,37 @@ std::string choose_quality(const std::unordered_map<std::string, std::string>& q
     AVPlayer* player = self.player;
     if (!player) return;
     CMTime current_time = player.currentTime;
-    BOOL was_playing = player.rate > 0.0;
+    BOOL was_playing = player.rate > 0.0 || player.timeControlStatus == AVPlayerTimeControlStatusPlaying;
     AVPlayerItem* item = [AVPlayerItem playerItemWithURL:[NSURL URLWithString:url_string]];
     [player replaceCurrentItemWithPlayerItem:item];
+    _did_finish = NO;
     if (CMTIME_IS_NUMERIC(current_time) && CMTimeGetSeconds(current_time) > 0.0) {
         [player seekToTime:current_time toleranceBefore:CMTimeMakeWithSeconds(0.5, NSEC_PER_SEC) toleranceAfter:CMTimeMakeWithSeconds(0.5, NSEC_PER_SEC)];
     }
     if (was_playing) {
-        [player playImmediatelyAtRate:self.playback_speed];
+        [player playImmediatelyAtRate:_playback_speed];
     }
     [self showFeedback:[NSString stringWithFormat:NSLocalizedString(@"app.player.quality_feedback", @""), [self displayQuality:quality]] autoHide:1.0];
+    [self showControlsTemporarily];
 }
 
-#pragma mark - Seeking
+#pragma mark - Playback & seeking
+
+-(void)onPlayPauseTapped {
+    AVPlayer* player = self.player;
+    if (!player) return;
+    if (_did_finish) {
+        _did_finish = NO;
+        [self seekPlayerToSeconds:0.0];
+        [player playImmediatelyAtRate:_playback_speed];
+    } else if (player.rate > 0.0 || player.timeControlStatus == AVPlayerTimeControlStatusPlaying) {
+        [player pause];
+    } else {
+        [player playImmediatelyAtRate:_playback_speed];
+    }
+    [self updatePlayButton];
+    [self showControlsTemporarily];
+}
 
 -(double)clampedTargetForSeconds:(double)seconds {
     double target = seconds;
@@ -423,33 +694,68 @@ std::string choose_quality(const std::unordered_map<std::string, std::string>& q
     if (!player) return;
     target = [self clampedTargetForSeconds:target];
     BOOL was_playing = player.rate > 0.0 || player.timeControlStatus == AVPlayerTimeControlStatusPlaying;
+    _did_finish = NO;
+    __weak PlayerViewController* weak_self = self;
     [player seekToTime:CMTimeMakeWithSeconds(target, NSEC_PER_SEC)
         toleranceBefore:CMTimeMakeWithSeconds(0.3, NSEC_PER_SEC)
          toleranceAfter:CMTimeMakeWithSeconds(0.3, NSEC_PER_SEC)
       completionHandler:^(BOOL finished) {
-        if (finished && was_playing && player.rate == 0.0 && player.timeControlStatus != AVPlayerTimeControlStatusPaused) {
-            [player playImmediatelyAtRate:self.playback_speed];
+        PlayerViewController* strong_self = weak_self;
+        if (!strong_self || !finished) return;
+        AVPlayer* strong_player = strong_self.player;
+        if (was_playing && strong_player) {
+            [strong_player playImmediatelyAtRate:strong_self->_playback_speed];
         }
+        [strong_self syncProgress];
     }];
+    self.time_label.text = AniPlayerFormatTime(target);
+    if (!_is_seeking) {
+        self.progress_slider.value = (float)target;
+    }
 }
 
 -(void)onSkipOpeningTapped {
     AVPlayer* player = self.player;
     if (!player) return;
     double current = CMTimeGetSeconds(player.currentTime);
-    if (isnan(current) || !isfinite(current) || current < 0.0) current = 0.0;
-    double target = current + (double)AniPlayerRewindTimeSeconds();
+    if (!isfinite(current) || current < 0.0) current = 0.0;
+    double target = [self clampedTargetForSeconds:current + (double)AniPlayerRewindTimeSeconds()];
     [self seekPlayerToSeconds:target];
+    [self showFeedback:AniPlayerFormatTime(target) autoHide:0.8];
+    [self scheduleHideControls];
+}
+
+#pragma mark - Progress slider
+
+-(void)onSliderValueChanged:(UISlider*)slider {
+    _is_seeking = YES;
+    self.time_label.text = AniPlayerFormatTime(slider.value);
+    [self showControlsTemporarily];
+}
+
+-(void)onSliderTouchEnded:(UISlider*)slider {
+    if (!_is_seeking) return;
+    _is_seeking = NO;
+    double target = slider.value;
+    [self seekPlayerToSeconds:target];
+    [self showFeedback:AniPlayerFormatTime(target) autoHide:0.8];
+    [self scheduleHideControls];
 }
 
 #pragma mark - Gestures
 
 -(void)setupGestures {
+    UITapGestureRecognizer* single_tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(onSingleTap:)];
+    single_tap.cancelsTouchesInView = NO;
+    single_tap.delegate = self;
+    [self.view addGestureRecognizer:single_tap];
+
     UITapGestureRecognizer* double_tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(onDoubleTap:)];
     double_tap.numberOfTapsRequired = 2;
     double_tap.cancelsTouchesInView = NO;
     double_tap.delegate = self;
     [self.view addGestureRecognizer:double_tap];
+    [single_tap requireGestureRecognizerToFail:double_tap];
 
     UILongPressGestureRecognizer* long_press = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(onLongPress:)];
     long_press.minimumPressDuration = 0.5;
@@ -468,12 +774,9 @@ std::string choose_quality(const std::unordered_map<std::string, std::string>& q
     UIView* view = touch.view;
     while (view && view != self.view) {
         if ([view isKindOfClass:UIControl.class]) return NO;
+        if (view.tag == kAniPlayerChromeTag) return NO;
         view = view.superview;
     }
-    CGPoint location = [touch locationInView:self.view];
-    CGFloat top_limit = self.view.safeAreaInsets.top + 60.0;
-    CGFloat bottom_limit = self.view.bounds.size.height - self.view.safeAreaInsets.bottom - 90.0;
-    if (location.y < top_limit || location.y > bottom_limit) return NO;
     return YES;
 }
 
@@ -481,8 +784,16 @@ std::string choose_quality(const std::unordered_map<std::string, std::string>& q
     return YES;
 }
 
+-(void)onSingleTap:(UITapGestureRecognizer*)tap {
+    if (tap.state != UIGestureRecognizerStateEnded) return;
+    if (_controls_visible) {
+        [self hideControls];
+    } else {
+        [self showControlsTemporarily];
+    }
+}
+
 -(NSString*)seekFeedbackTextForDelta:(double)delta target:(double)target {
-    NSString* time_text = AniPlayerFormatTime(target);
     long seconds = (long)llround(fabs(delta));
     NSString* delta_text;
     if (delta >= 0.0) {
@@ -490,7 +801,7 @@ std::string choose_quality(const std::unordered_map<std::string, std::string>& q
     } else {
         delta_text = [NSString stringWithFormat:NSLocalizedString(@"app.player.seek_backward", @""), seconds];
     }
-    return [NSString stringWithFormat:@"%@ · %@", time_text, delta_text];
+    return [NSString stringWithFormat:@"%@ · %@", AniPlayerFormatTime(target), delta_text];
 }
 
 -(void)onDoubleTap:(UITapGestureRecognizer*)tap {
@@ -503,6 +814,7 @@ std::string choose_quality(const std::unordered_map<std::string, std::string>& q
     double target = [self clampedTargetForSeconds:current + delta];
     [self seekPlayerToSeconds:target];
     [self showFeedback:[self seekFeedbackTextForDelta:(target - current) target:target] autoHide:1.0];
+    [self scheduleHideControls];
 }
 
 -(void)onLongPress:(UILongPressGestureRecognizer*)press {
@@ -510,19 +822,19 @@ std::string choose_quality(const std::unordered_map<std::string, std::string>& q
     if (!player) return;
     if (press.state == UIGestureRecognizerStateBegan) {
         if (player.rate > 0.0) {
-            self.was_playing_before_hold = YES;
-            player.rate = 2.0;
+            _was_playing_before_hold = YES;
+            [player playImmediatelyAtRate:2.0];
             [self showFeedback:[NSString stringWithFormat:NSLocalizedString(@"app.player.speed_feedback", @""), [self speedTitle:2.0]] autoHide:0.0];
+            [self updatePlayButton];
         }
     } else if (press.state == UIGestureRecognizerStateEnded || press.state == UIGestureRecognizerStateCancelled || press.state == UIGestureRecognizerStateFailed) {
-        if (self.was_playing_before_hold) {
-            self.was_playing_before_hold = NO;
+        if (_was_playing_before_hold) {
+            _was_playing_before_hold = NO;
             if (player.rate > 0.0) {
-                player.rate = self.playback_speed;
+                [player playImmediatelyAtRate:_playback_speed];
             }
-            if (self.feedback_label && !self.feedback_label.hidden) {
-                [self showFeedback:self.feedback_label.text autoHide:0.6];
-            }
+            [self updatePlayButton];
+            [self showFeedback:[NSString stringWithFormat:NSLocalizedString(@"app.player.speed_feedback", @""), [self speedTitle:_playback_speed]] autoHide:0.6];
         }
     }
 }
@@ -537,26 +849,26 @@ std::string choose_quality(const std::unordered_map<std::string, std::string>& q
     if (pan.state == UIGestureRecognizerStateBegan) {
         if (!player) return;
         if (fabs(translation.x) >= fabs(translation.y)) {
-            self.pan_mode = AniPlayerPanModeSeek;
+            _pan_mode = AniPlayerPanModeSeek;
             double current = CMTimeGetSeconds(player.currentTime);
             if (!isfinite(current) || current < 0.0) current = 0.0;
-            self.pan_seek_target = current;
+            _pan_seek_target = current;
             [self showFeedback:AniPlayerFormatTime(current) autoHide:0.0];
         } else if (location.x < view_width / 2.0) {
-            self.pan_mode = AniPlayerPanModeBrightness;
-            self.pan_initial_brightness = UIScreen.mainScreen.brightness;
-            [self showFeedback:[NSString stringWithFormat:@"%@ %d%%", NSLocalizedString(@"app.player.brightness", @""), (int)lroundf(self.pan_initial_brightness * 100.0)] autoHide:0.0];
+            _pan_mode = AniPlayerPanModeBrightness;
+            _pan_initial_brightness = UIScreen.mainScreen.brightness;
+            [self showFeedback:[NSString stringWithFormat:@"%@ %d%%", NSLocalizedString(@"app.player.brightness", @""), (int)lroundf(_pan_initial_brightness * 100.0)] autoHide:0.0];
         } else {
-            self.pan_mode = AniPlayerPanModeVolume;
-            self.pan_initial_volume = player.volume;
-            [self showFeedback:[NSString stringWithFormat:@"%@ %d%%", NSLocalizedString(@"app.player.volume", @""), (int)lroundf(self.pan_initial_volume * 100.0)] autoHide:0.0];
+            _pan_mode = AniPlayerPanModeVolume;
+            _pan_initial_volume = player.volume;
+            [self showFeedback:[NSString stringWithFormat:@"%@ %d%%", NSLocalizedString(@"app.player.volume", @""), (int)lroundf(_pan_initial_volume * 100.0)] autoHide:0.0];
         }
         return;
     }
 
     if (pan.state == UIGestureRecognizerStateChanged) {
         if (!player) return;
-        if (self.pan_mode == AniPlayerPanModeSeek) {
+        if (_pan_mode == AniPlayerPanModeSeek) {
             double current = CMTimeGetSeconds(player.currentTime);
             if (!isfinite(current) || current < 0.0) current = 0.0;
             double duration = CMTimeGetSeconds(player.currentItem.duration);
@@ -567,55 +879,163 @@ std::string choose_quality(const std::unordered_map<std::string, std::string>& q
             } else {
                 target = MAX(target, 0.0);
             }
-            self.pan_seek_target = target;
-            [self showFeedback:[self seekFeedbackTextForDelta:(target - current) target:target] autoHide:0.8];
-        } else if (self.pan_mode == AniPlayerPanModeBrightness) {
-            CGFloat value = self.pan_initial_brightness - translation.y / MAX(view_height * 0.55, 1.0);
+            _pan_seek_target = target;
+            [self showFeedback:[self seekFeedbackTextForDelta:(target - current) target:target] autoHide:0.0];
+        } else if (_pan_mode == AniPlayerPanModeBrightness) {
+            CGFloat value = _pan_initial_brightness - translation.y / MAX(view_height * 0.55, 1.0);
             value = MIN(MAX(value, 0.0), 1.0);
             UIScreen.mainScreen.brightness = value;
-            [self showFeedback:[NSString stringWithFormat:@"%@ %d%%", NSLocalizedString(@"app.player.brightness", @""), (int)lroundf(value * 100.0)] autoHide:0.8];
-        } else if (self.pan_mode == AniPlayerPanModeVolume) {
-            CGFloat value = self.pan_initial_volume - translation.y / MAX(view_height * 0.55, 1.0);
+            [self showFeedback:[NSString stringWithFormat:@"%@ %d%%", NSLocalizedString(@"app.player.brightness", @""), (int)lroundf(value * 100.0)] autoHide:0.0];
+        } else if (_pan_mode == AniPlayerPanModeVolume) {
+            CGFloat value = _pan_initial_volume - translation.y / MAX(view_height * 0.55, 1.0);
             value = MIN(MAX(value, 0.0), 1.0);
-            player.volume = value;
-            [self showFeedback:[NSString stringWithFormat:@"%@ %d%%", NSLocalizedString(@"app.player.volume", @""), (int)lroundf(value * 100.0)] autoHide:0.8];
+            player.volume = (float)value;
+            [self showFeedback:[NSString stringWithFormat:@"%@ %d%%", NSLocalizedString(@"app.player.volume", @""), (int)lroundf(value * 100.0)] autoHide:0.0];
         }
         return;
     }
 
     if (pan.state == UIGestureRecognizerStateEnded || pan.state == UIGestureRecognizerStateCancelled || pan.state == UIGestureRecognizerStateFailed) {
-        if (self.pan_mode == AniPlayerPanModeSeek && pan.state == UIGestureRecognizerStateEnded && player) {
+        if (_pan_mode == AniPlayerPanModeSeek && pan.state == UIGestureRecognizerStateEnded && player) {
             double current = CMTimeGetSeconds(player.currentTime);
             if (!isfinite(current) || current < 0.0) current = 0.0;
-            double target = [self clampedTargetForSeconds:self.pan_seek_target];
+            double target = [self clampedTargetForSeconds:_pan_seek_target];
             [self seekPlayerToSeconds:target];
             [self showFeedback:[self seekFeedbackTextForDelta:(target - current) target:target] autoHide:0.8];
         } else if (self.feedback_label && !self.feedback_label.hidden) {
+            self.feedback_generation += 1;
             [self showFeedback:self.feedback_label.text autoHide:0.6];
         }
-        self.pan_mode = AniPlayerPanModeNone;
+        _pan_mode = AniPlayerPanModeNone;
+        [self scheduleHideControls];
     }
 }
 
+#pragma mark - Picture in Picture
+
+-(void)setupPiP {
+    if (![AVPictureInPictureController isPictureInPictureSupported]) {
+        self.pip_button.hidden = YES;
+        return;
+    }
+    self.pip_controller = [[AVPictureInPictureController alloc] initWithPlayerLayer:self.surface.playerLayer];
+    self.pip_controller.delegate = self;
+    if (@available(iOS 14.2, *)) {
+        self.pip_controller.canStartPictureInPictureAutomaticallyFromInline = YES;
+    }
+    [self updatePiPButton];
+}
+
+-(void)updatePiPButton {
+    if (!self.pip_controller || !self.pip_button) return;
+    NSString* symbol = self.pip_controller.isPictureInPictureActive ? @"pip.exit" : @"pip.enter";
+    AniPlayerSetRoundSymbol(self.pip_button, symbol, 17);
+}
+
+-(void)onPiPTapped {
+    if (!self.pip_controller) return;
+    if (self.pip_controller.isPictureInPictureActive) {
+        [self.pip_controller stopPictureInPicture];
+    } else if (self.pip_controller.isPictureInPicturePossible) {
+        [self.pip_controller startPictureInPicture];
+    }
+    [self scheduleHideControls];
+}
+
+-(void)pictureInPictureControllerDidStartPictureInPicture:(AVPictureInPictureController*)picture_in_picture_controller {
+    [self updatePiPButton];
+}
+
+-(void)pictureInPictureControllerDidStopPictureInPicture:(AVPictureInPictureController*)picture_in_picture_controller {
+    [self updatePiPButton];
+}
+
+-(void)pictureInPictureController:(AVPictureInPictureController*)picture_in_picture_controller failedToStartPictureInPictureWithError:(NSError*)error {
+    [self updatePiPButton];
+}
+
+-(void)pictureInPictureController:(AVPictureInPictureController*)picture_in_picture_controller restoreUserInterfaceForPictureInPictureStopWithCompletionHandler:(void (^)(BOOL restored))completion_handler {
+    completion_handler(YES);
+}
+
+#pragma mark - Close
+
+-(void)onCloseTapped {
+    [self closePlayer];
+}
+
+-(void)closePlayer {
+    AVPlayer* player = self.player;
+    if (self.pip_controller.isPictureInPictureActive) {
+        [self.pip_controller stopPictureInPicture];
+    }
+    [player pause];
+    [self detachPlayer];
+    self.player = nil;
+    void (^close_handler)(void) = self.on_close;
+    self.on_close = nil;
+    if (close_handler) close_handler();
+    [self dismissViewControllerAnimated:YES completion:nil];
+}
+
 @end
+
+@interface PlayerController ()
+@property(atomic) anixart::ReleaseID release_id;
+@property(atomic) anixart::EpisodeSourceID source_id;
+@property(atomic) long source_position;
+@property(nonatomic, retain) LibanixartApi* api_proxy;
+@property(nonatomic) std::unordered_map<std::string, std::string> streams_arr;
+@property(nonatomic, retain) NSURL* selected_stream_url;
+@property(nonatomic, weak) PlayerViewController* player_view_controller;
+@end
+
+static const std::string preferred_quality = "720";
+
+static std::string choose_quality_key(const std::unordered_map<std::string, std::string>& quals, const std::string& preferred) {
+    auto preferred_it = quals.find(preferred);
+    if (preferred_it != quals.end()) {
+        return preferred_it->first;
+    }
+    long best_quality = -1;
+    std::string quality_key;
+    for (const auto& [q, u] : quals) {
+        long value = 0;
+        try {
+            value = std::stol(q);
+        } catch (...) {
+            continue;
+        }
+        if (value > best_quality) {
+            best_quality = value;
+            quality_key = q;
+        }
+    }
+    return quality_key;
+}
+
+static std::string choose_quality(const std::unordered_map<std::string, std::string>& quals, const std::string& preferred) {
+    std::string key = choose_quality_key(quals, preferred);
+    if (key.empty()) return {};
+    auto it = quals.find(key);
+    if (it == quals.end()) return {};
+    return it->second;
+}
 
 @implementation PlayerController
 
 -(instancetype)init {
     self = [super init];
-    
     _release_id = static_cast<anixart::ReleaseID>(-1);
     _source_id = static_cast<anixart::EpisodeSourceID>(-1);
     _source_position = -1;
     _api_proxy = [LibanixartApi sharedInstance];
-    [self setupLayout];
-    
     return self;
 }
 
 -(void)loadStreamsAndAutoPlay:(BOOL)auto_play completion:(void(^)(BOOL errored))completion_handler {
     __block BOOL stream_founded = NO;
-    [_api_proxy performAsyncBlock:^BOOL(anixart::Api* api){
+    [_api_proxy performAsyncBlock:^BOOL(anixart::Api* api) {
         auto ep_target = self->_api_proxy.api->episodes().get_episode_target(self->_release_id, self->_source_id, static_cast<int32_t>(self->_source_position));
         self->_streams_arr = self->_api_proxy.parsers->extract_info(ep_target->url);
         auto selected_stream = choose_quality(self->_streams_arr, preferred_quality);
@@ -625,13 +1045,18 @@ std::string choose_quality(const std::unordered_map<std::string, std::string>& q
     } withUICompletion:^{
         completion_handler(!stream_founded);
         if (!stream_founded) {
-            UIAlertController* alert = [UIAlertController alertControllerWithTitle:NSLocalizedString(@"app.player.stream_not_found_error.title", "") message:NSLocalizedString(@"app.player.stream_not_found_error.message", "") preferredStyle:UIAlertControllerStyleAlert];
-            UIAlertAction* default_action = [UIAlertAction actionWithTitle:NSLocalizedString(@"app.player.stream_not_found_error.default_action.text", "") style:UIAlertActionStyleDefault
-               handler:^(UIAlertAction * action) {
-                [self->_player_view_controller dismissViewControllerAnimated:YES completion:nil];
-            }];
+            UIAlertController* alert = [UIAlertController alertControllerWithTitle:NSLocalizedString(@"app.player.stream_not_found_error.title", @"") message:NSLocalizedString(@"app.player.stream_not_found_error.message", @"") preferredStyle:UIAlertControllerStyleAlert];
+            UIAlertAction* default_action = [UIAlertAction actionWithTitle:NSLocalizedString(@"app.player.stream_not_found_error.default_action.text", @"") style:UIAlertActionStyleDefault handler:nil];
             [alert addAction:default_action];
-            [self showViewController:alert];
+            PlayerViewController* player_view_controller = self->_player_view_controller;
+            UIViewController* presenter = player_view_controller.presentingViewController;
+            if (presenter) {
+                [presenter dismissViewControllerAnimated:NO completion:^{
+                    [self showViewController:alert];
+                }];
+            } else {
+                [self showViewController:alert];
+            }
             return;
         }
         if (auto_play) {
@@ -644,21 +1069,15 @@ std::string choose_quality(const std::unordered_map<std::string, std::string>& q
     _release_id = release_id;
     _source_id = source_id;
     _source_position = position;
-    
-//    _pip_controller = [AVPictureInPictureController alloc] init;
-    
+
     if (_player_view_controller) {
         _player_view_controller.player = nil;
     }
-    
+
     PlayerViewController* player_view_controller = [PlayerViewController new];
-    [player_view_controller setDelegate:self];
     player_view_controller.modalPresentationStyle = UIModalPresentationFullScreen;
-//    [_pip_controller stopPictureInPicture];
-    
     _player_view_controller = player_view_controller;
-    
-    [_pip_controller setDelegate:self];
+
     [self loadStreamsAndAutoPlay:YES completion:completion_handler];
     if (auto_show) {
         [self showViewController:player_view_controller];
@@ -671,12 +1090,18 @@ std::string choose_quality(const std::unordered_map<std::string, std::string>& q
 }
 
 -(void)showViewController:(UIViewController*)view_controller {
-    UIViewController* top_view_controller = [[[[UIApplication sharedApplication] delegate] window] rootViewController]; // should be MainTabBarController
+    UIViewController* top_view_controller = [[[[UIApplication sharedApplication] delegate] window] rootViewController];
     [top_view_controller presentViewController:view_controller animated:NO completion:nil];
 }
 
 -(void)playWithURL:(NSURL*)url {
     _selected_stream_url = url;
+    if (!_player_view_controller) {
+        PlayerViewController* player_view_controller = [PlayerViewController new];
+        player_view_controller.modalPresentationStyle = UIModalPresentationFullScreen;
+        _player_view_controller = player_view_controller;
+        [self showViewController:player_view_controller];
+    }
     [self runPlayer];
 }
 
@@ -691,35 +1116,25 @@ std::string choose_quality(const std::unordered_map<std::string, std::string>& q
     _player_view_controller.quality_urls = quality_urls;
     _player_view_controller.current_quality = TO_NSSTRING(current_key);
 
-    _player_view_controller.player = [AVPlayer playerWithURL:_selected_stream_url];
-    [_player_view_controller setupSkipOpeningButton];
-    [_player_view_controller reloadControlMenus];
-    AVURLAsset* asset = (AVURLAsset*)_player_view_controller.player.currentItem.asset;
-    [_player_view_controller.player play];
-    [_player_view_controller applyPlaybackSpeed];
-    
-    _player_view_controller.view.backgroundColor = [UIColor blackColor];
-    
+    AVPlayer* player = [AVPlayer playerWithURL:_selected_stream_url];
+    player.automaticallyWaitsToMinimizeStalling = YES;
+
     AVMutableMetadataItem* title = [AVMutableMetadataItem new];
     title.identifier = AVMetadataCommonIdentifierTitle;
-    title.value = @"YO";
+    title.value = @"AniBook";
     title.extendedLanguageTag = @"und";
     AVMutableMetadataItem* desc = [AVMutableMetadataItem new];
     desc.identifier = AVMetadataCommonIdentifierArtist;
-    desc.value = @"HO";
+    desc.value = @"AniBook Player";
     desc.extendedLanguageTag = @"und";
-    _player_view_controller.player.currentItem.externalMetadata = @[
-        title,
-        desc
-    ];
-}
+    player.currentItem.externalMetadata = @[title, desc];
 
--(void)setupLayout {
-//    _player_view_controller.view.backgroundColor = [AppColorProvider backgroundColor];
-}
+    MPNowPlayingInfoCenter.defaultCenter.nowPlayingInfo = @{
+        MPMediaItemPropertyTitle: @"AniBook",
+        MPMediaItemPropertyArtist: @"AniBook Player"
+    };
 
--(AVPlayerViewController*)getPlayer {
-    return _player_view_controller.av_player_controller;
+    _player_view_controller.player = player;
 }
 
 +(instancetype)sharedInstance {
@@ -729,28 +1144,6 @@ std::string choose_quality(const std::unordered_map<std::string, std::string>& q
         sharedInstance = [PlayerController new];
     });
     return sharedInstance;
-}
-
--(void)playerViewControllerWillStartPictureInPicture:(AVPlayerViewController*)player_view_controller{
-
-}
--(void)playerViewControllerDidStopPictureInPicture:(AVPlayerViewController*)player_view_controller {
-    if (!_just_restored_pip) {
-        _player_view_controller.player = nil;
-    }
-    _just_restored_pip = false;
-}
-
--(void)playerViewController:(AVPlayerViewController *)player_view_controller restoreUserInterfaceForPictureInPictureStopWithCompletionHandler:(void (^)(BOOL restored))completion_handler {
-    /* cancelled by PlayerController */
-    _just_restored_pip = true;
-    PlayerViewController* overlay_controller = _player_view_controller;
-    if (!overlay_controller || !overlay_controller.player) {
-        completion_handler(YES);
-        return;
-    }
-    [self showViewController:overlay_controller];
-    completion_handler(YES);
 }
 
 @end

@@ -62,14 +62,14 @@ jobs:
           APP_PATH="${{ steps.locate_app.outputs.app_path }}"
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/
-          zip -r "anibook beta 0.2.ipa" Payload
+          zip -r "anibook beta 0.3.ipa" Payload
           rm -rf Payload
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: anibook beta 0.2
-          path: "anibook beta 0.2.ipa"
+          name: anibook beta 0.3
+          path: "anibook beta 0.3.ipa"
           retention-days: 7
 
   release:
@@ -81,7 +81,7 @@ jobs:
       - name: Download IPA artifact
         uses: actions/download-artifact@v4
         with:
-          name: anibook beta 0.2
+          name: anibook beta 0.3
           path: artifacts
 
       - name: Remove old release assets
@@ -98,7 +98,16 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: anibook beta 0.2
-          body: "Автоматическая сборка anibook beta 0.2"
-          files: "artifacts/anibook beta 0.2.ipa"
+          name: anibook beta 0.3
+          body: |
+            AniBook beta 0.3
+
+            Что нового:
+            - Полностью новый собственный плеер на AVPlayerLayer в стиле AniX (без стандартного AVPlayerViewController)
+            - Свои элементы управления: play/pause, перемотка по полосе прогресса, время, автозакрытие панелей
+            - Выбор качества и скорости playback с сохранением позиции
+            - Жесты: двойной тап ±10 сек, свайп-перемотка, свайп яркости/громкости, удержание 2x
+            - Пропуск опенинга и Picture-in-Picture
+            - Фон воспроизведения и информация в Now Playing
+          files: "artifacts/anibook beta 0.3.ipa"
           make_latest: true
