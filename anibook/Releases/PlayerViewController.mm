@@ -543,8 +543,8 @@ typedef NS_ENUM(NSInteger, AniPlayerPanMode) {
 
 -(void)showFeedback:(NSString*)text autoHide:(NSTimeInterval)delay {
     if (!self.feedback_label) return;
-    self.feedback_generation += 1;
-    NSInteger generation = self.feedback_generation;
+    _feedback_generation += 1;
+    NSInteger generation = _feedback_generation;
     self.feedback_label.text = text;
     self.feedback_label.hidden = NO;
     [self.view bringSubviewToFront:self.feedback_label];
@@ -552,7 +552,7 @@ typedef NS_ENUM(NSInteger, AniPlayerPanMode) {
         __weak PlayerViewController* weak_self = self;
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
             PlayerViewController* strong_self = weak_self;
-            if (strong_self && strong_self.feedback_generation == generation) {
+            if (strong_self && strong_self->_feedback_generation == generation) {
                 strong_self.feedback_label.hidden = YES;
             }
         });
@@ -903,7 +903,7 @@ typedef NS_ENUM(NSInteger, AniPlayerPanMode) {
             [self seekPlayerToSeconds:target];
             [self showFeedback:[self seekFeedbackTextForDelta:(target - current) target:target] autoHide:0.8];
         } else if (self.feedback_label && !self.feedback_label.hidden) {
-            self.feedback_generation += 1;
+            _feedback_generation += 1;
             [self showFeedback:self.feedback_label.text autoHide:0.6];
         }
         _pan_mode = AniPlayerPanModeNone;
