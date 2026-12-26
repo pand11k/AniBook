@@ -61,9 +61,6 @@ anixart::FilterPages::UPtr construct_filter_request_pages(anixart::Api* api, con
     self.view.backgroundColor = [AppColorProvider backgroundColor];
 
     _header_gradient = [CAGradientLayer layer];
-    _header_gradient.locations = @[@0.0, @0.5, @1.0];
-    _header_gradient.startPoint = CGPointMake(0, 0);
-    _header_gradient.endPoint = CGPointMake(0.85, 1.0);
     [self.view.layer insertSublayer:_header_gradient atIndex:0];
     [self updateHeaderGradient];
 
@@ -117,20 +114,7 @@ anixart::FilterPages::UPtr construct_filter_request_pages(anixart::Api* api, con
     ]];
 }
 -(void)updateHeaderGradient {
-    if (!_header_gradient) return;
-    if (self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark) {
-        _header_gradient.colors = @[
-            (id)[UIColor colorWithRed:0x24/255.0 green:0x30/255.0 blue:0x4a/255.0 alpha:1.0].CGColor,
-            (id)[UIColor colorWithRed:0x4a/255.0 green:0x28/255.0 blue:0x36/255.0 alpha:1.0].CGColor,
-            (id)[UIColor colorWithRed:0x12/255.0 green:0x12/255.0 blue:0x12/255.0 alpha:1.0].CGColor
-        ];
-    } else {
-        _header_gradient.colors = @[
-            (id)[UIColor colorWithRed:0xcf/255.0 green:0xdf/255.0 blue:0xff/255.0 alpha:1.0].CGColor,
-            (id)[UIColor colorWithRed:0xff/255.0 green:0xd6/255.0 blue:0xe2/255.0 alpha:1.0].CGColor,
-            (id)[UIColor colorWithRed:0xf2/255.0 green:0xf2/255.0 blue:0xf5/255.0 alpha:1.0].CGColor
-        ];
-    }
+    AniApplyHeaderGradient(_header_gradient, self.traitCollection);
 }
 -(void)traitCollectionDidChange:(UITraitCollection*)previous_trait_collection {
     [super traitCollectionDidChange:previous_trait_collection];

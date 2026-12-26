@@ -252,13 +252,8 @@
     self.view.backgroundColor = [AppColorProvider backgroundColor];
 
     _header_gradient = [CAGradientLayer layer];
-    _header_gradient.colors = @[
-        (id)[UIColor colorWithRed:0xee/255.0 green:0xf5/255.0 blue:0xff/255.0 alpha:1.0].CGColor,
-        (id)[UIColor colorWithRed:0xff/255.0 green:0xf2/255.0 blue:0xed/255.0 alpha:1.0].CGColor,
-        (id)[[AppColorProvider backgroundColor] CGColor]
-    ];
-    _header_gradient.locations = @[@0.0, @0.5, @1.0];
     [self.view.layer insertSublayer:_header_gradient atIndex:0];
+    [self updateHeaderGradient];
 
     _top_bar = [[AniTopBarView alloc] initWithDelegate:self];
     [self.view addSubview:_top_bar];
@@ -371,9 +366,16 @@
         [_recommend_grid.view.heightAnchor constraintEqualToConstant:252]
     ]];
 }
+-(void)traitCollectionDidChange:(UITraitCollection*)previous_trait_collection {
+    [super traitCollectionDidChange:previous_trait_collection];
+    [self updateHeaderGradient];
+}
+-(void)updateHeaderGradient {
+    AniApplyHeaderGradient(_header_gradient, self.traitCollection);
+}
 -(void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
-    _header_gradient.frame = CGRectMake(0, 0, self.view.bounds.size.width, 240);
+    _header_gradient.frame = self.view.bounds;
 }
 -(void)refresh {
     __block std::vector<anixart::Interesting::Ptr> new_items;

@@ -42,6 +42,29 @@ UIColor* AniTextColor(void) {
 UIColor* AniSecondaryTextColor(void) {
     return [AppColorProvider textSecondaryColor];
 }
+void AniApplyHeaderGradient(CAGradientLayer* layer, UITraitCollection* trait_collection) {
+    if (!layer) return;
+    BOOL dark = trait_collection.userInterfaceStyle != UIUserInterfaceStyleLight;
+    if (dark) {
+        layer.colors = @[
+            (id)[UIColor colorWithRed:0x24/255.0 green:0x30/255.0 blue:0x4a/255.0 alpha:1.0].CGColor,
+            (id)[UIColor colorWithRed:0x3a/255.0 green:0x2f/255.0 blue:0x5a/255.0 alpha:1.0].CGColor,
+            (id)[UIColor colorWithRed:0x4a/255.0 green:0x28/255.0 blue:0x36/255.0 alpha:1.0].CGColor,
+            (id)[UIColor colorWithRed:0x12/255.0 green:0x12/255.0 blue:0x12/255.0 alpha:1.0].CGColor
+        ];
+    } else {
+        layer.colors = @[
+            (id)[UIColor colorWithRed:0xcf/255.0 green:0xdf/255.0 blue:0xff/255.0 alpha:1.0].CGColor,
+            (id)[UIColor colorWithRed:0xf7/255.0 green:0xd9/255.0 blue:0xee/255.0 alpha:1.0].CGColor,
+            (id)[UIColor colorWithRed:0xff/255.0 green:0xd6/255.0 blue:0xe2/255.0 alpha:1.0].CGColor,
+            (id)[UIColor colorWithRed:0xf2/255.0 green:0xf2/255.0 blue:0xf5/255.0 alpha:1.0].CGColor
+        ];
+    }
+    layer.locations = @[@0.0, @0.4, @0.8, @1.0];
+    layer.startPoint = CGPointMake(0, 0);
+    layer.endPoint = CGPointMake(0.85, 1.0);
+}
+
 UIImage* AniSymbol(NSString* name, CGFloat size, UIImageSymbolWeight weight) {
     UIImageSymbolConfiguration* configuration = [UIImageSymbolConfiguration configurationWithPointSize:size weight:weight];
     UIImage* image = [UIImage systemImageNamed:name withConfiguration:configuration];

@@ -20,6 +20,7 @@ UIColor* AniCardColor(void);
 UIColor* AniTextColor(void);
 UIColor* AniSecondaryTextColor(void);
 UIImage* AniSymbol(NSString* name, CGFloat size, UIImageSymbolWeight weight);
+void AniApplyHeaderGradient(CAGradientLayer* layer, UITraitCollection* trait_collection);
 
 @class AniTopBarView;
 

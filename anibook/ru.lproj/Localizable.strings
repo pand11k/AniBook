@@ -326,6 +326,14 @@
 "app.player.stream_not_found_error.default_action.text" = "ОК";
 "app.common.save" = "Сохранить";
 "app.player.skip_opening" = "Пропустить опенинг";
+"app.player.quality" = "Качество";
+"app.player.speed" = "Скорость";
+"app.player.quality_feedback" = "Качество: %@";
+"app.player.speed_feedback" = "Скорость %@";
+"app.player.seek_forward" = "+%ld с";
+"app.player.seek_backward" = "−%ld с";
+"app.player.brightness" = "Яркость";
+"app.player.volume" = "Громкость";
 "app.settings.playback.rewind_time" = "Перемотка опенинга";
 "app.settings.playback.rewind_time_footer" = "Время, на которое видео перематывается вперёд при нажатии кнопки «Пропустить опенинг» в плеере. По умолчанию — 1 мин 25 сек. Минимум — 5 секунд.";
 "app.settings.playback.rewind_time_hint" = "Введите время перемотки в секундах (от 5 до 600)";

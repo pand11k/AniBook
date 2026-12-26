@@ -326,6 +326,14 @@
 "app.player.stream_not_found_error.default_action.text" = "OK";
 "app.common.save" = "Save";
 "app.player.skip_opening" = "Skip opening";
+"app.player.quality" = "Quality";
+"app.player.speed" = "Speed";
+"app.player.quality_feedback" = "Quality: %@";
+"app.player.speed_feedback" = "Speed %@";
+"app.player.seek_forward" = "+%ld s";
+"app.player.seek_backward" = "−%ld s";
+"app.player.brightness" = "Brightness";
+"app.player.volume" = "Volume";
 "app.settings.playback.rewind_time" = "Opening rewind";
 "app.settings.playback.rewind_time_footer" = "How far the video seeks forward when you tap the skip opening button in the player. Default: 1 min 25 sec. Minimum: 5 seconds.";
 "app.settings.playback.rewind_time_hint" = "Enter rewind time in seconds (5 to 600)";
