@@ -21,6 +21,9 @@
 
 -(void)setText:(NSString*)text;
 -(void)setNumberOfLines:(NSInteger)number_of_lines;
+-(void)setExpandTitle:(NSString*)title;
+-(void)setFont:(UIFont*)font;
+-(void)setTextAlignment:(NSTextAlignment)text_alignment;
 @end
 
 

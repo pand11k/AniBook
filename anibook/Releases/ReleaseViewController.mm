@@ -148,7 +148,7 @@
 
 @end
 
-@interface ReleaseViewController () <ReleaseRatingViewDelegate, ReleaseVideoBlocksViewDelegate, ReleasePreviewViewDelegate, ReleaseRelatedViewDelegate, CommentsTableViewControllerDelegate, LoadableViewDelegate> {
+@interface ReleaseViewController () <ReleaseRatingViewDelegate, ReleaseVideoBlocksViewDelegate, ReleasePreviewViewDelegate, ReleaseRelatedViewDelegate, CommentsTableViewControllerDelegate, LoadableViewDelegate, ExpandableLabelDelegate> {
     anixart::Release::Ptr _release;
 }
 @property(nonatomic, retain) LibanixartApi* api_proxy;
@@ -162,16 +162,29 @@
 @property(nonatomic, retain) LoadableView* loading_view;
 @property(nonatomic, retain) UIStackView* content_stack_view;
 
+@property(nonatomic, retain) UIView* hero_container;
+@property(nonatomic, retain) LoadableImageView* hero_backdrop_view;
+@property(nonatomic, retain) UIVisualEffectView* hero_blur_view;
+@property(nonatomic, retain) CAGradientLayer* hero_gradient;
 @property(nonatomic, retain) LoadableImageView* release_image_view;
+@property(nonatomic, retain) UIButton* back_button;
+@property(nonatomic, retain) UIButton* share_button;
+
+@property(nonatomic, retain) UIView* body_container;
+@property(nonatomic, retain) UIStackView* body_stack_view;
+@property(nonatomic, retain) UIStackView* title_row_stack_view;
+@property(nonatomic, retain) UIStackView* title_text_stack_view;
 @property(nonatomic, retain) UILabel* title_label;
 @property(nonatomic, retain) UILabel* orig_title_label;
+@property(nonatomic, retain) UIButton* age_rating_badge;
 @property(nonatomic, retain) UIStackView* actions_stack_view;
 @property(nonatomic, retain) UIButton* add_list_button;
 @property(nonatomic, retain) UIButton* bookmark_button;
+@property(nonatomic, retain) UIButton* comments_button;
 @property(nonatomic, retain) UIButton* play_button;
+@property(nonatomic, retain) UIButton* more_button;
 @property(nonatomic, retain) UILabel* note_label;
 
-@property(nonatomic, retain) UIStackView* info_stack_view;
 @property(nonatomic, retain) ReleaseNamedImageView* prod_info_view;
 @property(nonatomic, retain) ReleaseNamedImageView* ep_info_view;
 @property(nonatomic, retain) ReleaseNamedImageView* status_info_view;
@@ -186,6 +199,7 @@
 @property(nonatomic, retain) ReleasePreviewsView* previews_view;
 @property(nonatomic, retain) ReleaseRelatedTableViewController* related_view_controller;
 @property(nonatomic, retain) CommentsTableViewController* comments_view_controller;
+@property(nonatomic, retain) NamedSectionView* comments_section_view;
 
 @property(nonatomic, retain) UIRefreshControl* refresh_control;
 
@@ -281,9 +295,12 @@
 
 -(void)setup {
     _image_view = [[UIImageView alloc] initWithImage:_image];
+    _image_view.contentMode = UIViewContentModeScaleAspectFit;
     _content_label = [UILabel new];
     _content_label.text = _content;
     _content_label.numberOfLines = 0;
+    _content_label.font = [UIFont systemFontOfSize:15 weight:UIFontWeightRegular];
+    _content_label.lineBreakMode = NSLineBreakByWordWrapping;
     
     [self addSubview:_image_view];
     [self addSubview:_content_label];
@@ -291,14 +308,15 @@
     _image_view.translatesAutoresizingMaskIntoConstraints = NO;
     _content_label.translatesAutoresizingMaskIntoConstraints = NO;
     [NSLayoutConstraint activateConstraints:@[
-        [_image_view.topAnchor constraintEqualToAnchor:self.layoutMarginsGuide.topAnchor],
-        [_image_view.leadingAnchor constraintEqualToAnchor:self.layoutMarginsGuide.leadingAnchor],
-        [_image_view.widthAnchor constraintEqualToConstant:22],
+        [_image_view.topAnchor constraintEqualToAnchor:self.topAnchor constant:2],
+        [_image_view.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
+        [_image_view.widthAnchor constraintEqualToConstant:18],
+        [_image_view.heightAnchor constraintEqualToConstant:18],
         
-        [_content_label.topAnchor constraintEqualToAnchor:self.layoutMarginsGuide.topAnchor],
-        [_content_label.leadingAnchor constraintEqualToAnchor:_image_view.trailingAnchor constant:5],
-        [_content_label.trailingAnchor constraintEqualToAnchor:self.layoutMarginsGuide.trailingAnchor],
-        [_content_label.bottomAnchor constraintEqualToAnchor:self.layoutMarginsGuide.bottomAnchor]
+        [_content_label.topAnchor constraintEqualToAnchor:self.topAnchor],
+        [_content_label.leadingAnchor constraintEqualToAnchor:_image_view.trailingAnchor constant:10],
+        [_content_label.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
+        [_content_label.bottomAnchor constraintEqualToAnchor:self.bottomAnchor]
     ]];
 }
 
@@ -800,30 +818,87 @@
     }
 }
 
+-(void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated];
+    [self.navigationController setNavigationBarHidden:YES animated:NO];
+}
+
+-(void)viewWillDisappear:(BOOL)animated {
+    [super viewWillDisappear:animated];
+    [self.navigationController setNavigationBarHidden:NO animated:NO];
+}
+
+-(void)traitCollectionDidChange:(UITraitCollection*)previous_trait_collection {
+    [super traitCollectionDidChange:previous_trait_collection];
+    [self updateHeroGradient];
+    [self applyTheme];
+}
+
+-(void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    _hero_gradient.frame = _hero_container.bounds;
+}
+
 -(void)preSetup {
+    self.view.backgroundColor = [AppColorProvider backgroundColor];
+
     _scroll_view = [UIScrollView new];
+    _scroll_view.backgroundColor = [UIColor clearColor];
+    _scroll_view.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
+    _scroll_view.alwaysBounceVertical = YES;
+    _scroll_view.showsVerticalScrollIndicator = NO;
+    _scroll_view.contentInset = UIEdgeInsetsMake(0, 0, 32, 0);
     
     _loading_view = [LoadableView new];
     _loading_view.delegate = self;
     
     _refresh_control = [UIRefreshControl new];
     [_refresh_control addTarget:self action:@selector(onRefresh:) forControlEvents:UIControlEventValueChanged];
-    
+    _scroll_view.refreshControl = _refresh_control;
+
+    UIImageSymbolConfiguration* symbol_config = [UIImageSymbolConfiguration configurationWithPointSize:18 weight:UIImageSymbolWeightSemibold];
+    _back_button = [UIButton buttonWithType:UIButtonTypeCustom];
+    [_back_button setImage:[UIImage systemImageNamed:@"chevron.left" withConfiguration:symbol_config] forState:UIControlStateNormal];
+    _back_button.tintColor = [UIColor whiteColor];
+    _back_button.backgroundColor = [[UIColor blackColor] colorWithAlphaComponent:0.45];
+    _back_button.layer.cornerRadius = 20;
+    [_back_button addTarget:self action:@selector(onBackButtonPressed:) forControlEvents:UIControlEventTouchUpInside];
+
+    _share_button = [UIButton buttonWithType:UIButtonTypeCustom];
+    [_share_button setImage:[UIImage systemImageNamed:@"square.and.arrow.up" withConfiguration:symbol_config] forState:UIControlStateNormal];
+    _share_button.tintColor = [UIColor whiteColor];
+    _share_button.backgroundColor = [[UIColor blackColor] colorWithAlphaComponent:0.45];
+    _share_button.layer.cornerRadius = 20;
+    [_share_button addTarget:self action:@selector(onShareButtonPressed:) forControlEvents:UIControlEventTouchUpInside];
+
     [self.view addSubview:_scroll_view];
     [self.view addSubview:_loading_view];
+    [self.view addSubview:_back_button];
+    [self.view addSubview:_share_button];
     
     _scroll_view.translatesAutoresizingMaskIntoConstraints = NO;
     _loading_view.translatesAutoresizingMaskIntoConstraints = NO;
+    _back_button.translatesAutoresizingMaskIntoConstraints = NO;
+    _share_button.translatesAutoresizingMaskIntoConstraints = NO;
     [NSLayoutConstraint activateConstraints:@[
         [_scroll_view.topAnchor constraintEqualToAnchor:self.view.topAnchor],
         [_scroll_view.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [_scroll_view.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
         [_scroll_view.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
 
-        [_loading_view.centerXAnchor constraintEqualToAnchor:self.view.layoutMarginsGuide.centerXAnchor],
-        [_loading_view.centerYAnchor constraintEqualToAnchor:self.view.layoutMarginsGuide.centerYAnchor]
-    ]];
+        [_loading_view.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
+        [_loading_view.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor],
 
+        [_back_button.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:6],
+        [_back_button.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],
+        [_back_button.widthAnchor constraintEqualToConstant:40],
+        [_back_button.heightAnchor constraintEqualToConstant:40],
+
+        [_share_button.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:6],
+        [_share_button.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
+        [_share_button.widthAnchor constraintEqualToConstant:40],
+        [_share_button.heightAnchor constraintEqualToConstant:40]
+    ]];
 }
 
 -(void)setup {
@@ -832,69 +907,216 @@
     
     _content_stack_view = [UIStackView new];
     _content_stack_view.axis = UILayoutConstraintAxisVertical;
-    _content_stack_view.distribution = UIStackViewDistributionEqualSpacing;
-    _content_stack_view.alignment = UIStackViewAlignmentCenter;
-    _content_stack_view.spacing = 7;
-    _content_stack_view.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(0, 10, 0, 10);
-    
+    _content_stack_view.distribution = UIStackViewDistributionFill;
+    _content_stack_view.alignment = UIStackViewAlignmentFill;
+    _content_stack_view.spacing = 0;
+
+    _hero_container = [UIView new];
+    _hero_container.clipsToBounds = YES;
+    _hero_container.backgroundColor = [AppColorProvider backgroundColor];
+
+    _hero_backdrop_view = [LoadableImageView new];
+    _hero_backdrop_view.contentMode = UIViewContentModeScaleAspectFill;
+    _hero_backdrop_view.clipsToBounds = YES;
+    _hero_backdrop_view.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.3];
+
+    _hero_blur_view = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleDark]];
+
+    _hero_gradient = [CAGradientLayer layer];
+    _hero_gradient.startPoint = CGPointMake(0.5, 0.0);
+    _hero_gradient.endPoint = CGPointMake(0.5, 1.0);
+    _hero_gradient.locations = @[@0.0, @0.45, @1.0];
+    [self updateHeroGradient];
+
     _release_image_view = [LoadableImageView new];
-    _release_image_view.layer.cornerRadius = 30.0;
+    _release_image_view.layer.cornerRadius = 16.0;
     _release_image_view.layer.masksToBounds = YES;
     _release_image_view.contentMode = UIViewContentModeScaleAspectFill;
+    _release_image_view.backgroundColor = [[UIColor blackColor] colorWithAlphaComponent:0.25];
+
+    [_hero_container addSubview:_hero_backdrop_view];
+    [_hero_container addSubview:_hero_blur_view];
+    [_hero_container.layer addSublayer:_hero_gradient];
+    [_hero_container addSubview:_release_image_view];
+
+    _body_container = [UIView new];
+    _body_stack_view = [UIStackView new];
+    _body_stack_view.axis = UILayoutConstraintAxisVertical;
+    _body_stack_view.alignment = UIStackViewAlignmentFill;
+    _body_stack_view.distribution = UIStackViewDistributionFill;
+    _body_stack_view.spacing = 10;
+    [_body_container addSubview:_body_stack_view];
+
+    UIView* info_icon_container = [UIView new];
+    info_icon_container.translatesAutoresizingMaskIntoConstraints = NO;
+    UIImageView* info_icon_view = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"info.circle"]];
+    info_icon_view.translatesAutoresizingMaskIntoConstraints = NO;
+    info_icon_view.tintColor = [AppColorProvider textSecondaryColor];
+    info_icon_view.contentMode = UIViewContentModeScaleAspectFit;
+    [info_icon_container addSubview:info_icon_view];
+    [NSLayoutConstraint activateConstraints:@[
+        [info_icon_container.widthAnchor constraintEqualToConstant:18],
+        [info_icon_container.heightAnchor constraintEqualToConstant:24],
+        [info_icon_view.topAnchor constraintEqualToAnchor:info_icon_container.topAnchor constant:3],
+        [info_icon_view.leadingAnchor constraintEqualToAnchor:info_icon_container.leadingAnchor],
+        [info_icon_view.widthAnchor constraintEqualToConstant:18],
+        [info_icon_view.heightAnchor constraintEqualToConstant:18]
+    ]];
 
     _title_label = [UILabel new];
     _title_label.numberOfLines = 3;
-    _title_label.textAlignment = NSTextAlignmentCenter;
-    _title_label.font = [UIFont systemFontOfSize:22 weight:UIFontWeightBold];
+    _title_label.textAlignment = NSTextAlignmentLeft;
+    _title_label.font = [UIFont systemFontOfSize:24 weight:UIFontWeightBold];
+    _title_label.textColor = [AppColorProvider textColor];
 
     _orig_title_label = [UILabel new];
     _orig_title_label.numberOfLines = 2;
-    _orig_title_label.textAlignment = NSTextAlignmentCenter;
-    _orig_title_label.font = [UIFont systemFontOfSize:14 weight:UIFontWeightRegular];
-    
+    _orig_title_label.textAlignment = NSTextAlignmentLeft;
+    _orig_title_label.lineBreakMode = NSLineBreakByTruncatingTail;
+    _orig_title_label.font = [UIFont systemFontOfSize:15 weight:UIFontWeightRegular];
+    _orig_title_label.textColor = [AppColorProvider textSecondaryColor];
+
+    _age_rating_badge = [UIButton buttonWithType:UIButtonTypeCustom];
+    _age_rating_badge.userInteractionEnabled = NO;
+    _age_rating_badge.titleLabel.font = [UIFont systemFontOfSize:12 weight:UIFontWeightSemibold];
+    _age_rating_badge.contentEdgeInsets = UIEdgeInsetsMake(2, 7, 2, 7);
+    _age_rating_badge.layer.cornerRadius = 5.0;
+    _age_rating_badge.layer.borderWidth = 1.0;
+    [_age_rating_badge setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+    [_age_rating_badge setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+
+    UIStackView* title_meta_row = [UIStackView new];
+    title_meta_row.translatesAutoresizingMaskIntoConstraints = NO;
+    title_meta_row.axis = UILayoutConstraintAxisHorizontal;
+    title_meta_row.alignment = UIStackViewAlignmentCenter;
+    title_meta_row.spacing = 8;
+    [title_meta_row addArrangedSubview:_orig_title_label];
+    [title_meta_row addArrangedSubview:_age_rating_badge];
+
+    _title_text_stack_view = [UIStackView new];
+    _title_text_stack_view.axis = UILayoutConstraintAxisVertical;
+    _title_text_stack_view.alignment = UIStackViewAlignmentFill;
+    _title_text_stack_view.spacing = 6;
+    [_title_text_stack_view addArrangedSubview:_title_label];
+    [_title_text_stack_view addArrangedSubview:title_meta_row];
+
+    _title_row_stack_view = [UIStackView new];
+    _title_row_stack_view.axis = UILayoutConstraintAxisHorizontal;
+    _title_row_stack_view.alignment = UIStackViewAlignmentTop;
+    _title_row_stack_view.spacing = 8;
+    [_title_row_stack_view addArrangedSubview:info_icon_container];
+    [_title_row_stack_view addArrangedSubview:_title_text_stack_view];
+
     _actions_stack_view = [UIStackView new];
     _actions_stack_view.axis = UILayoutConstraintAxisHorizontal;
-    _actions_stack_view.distribution = UIStackViewDistributionEqualCentering;
+    _actions_stack_view.distribution = UIStackViewDistributionFill;
     _actions_stack_view.alignment = UIStackViewAlignmentFill;
-    _actions_stack_view.layoutMargins = UIEdgeInsetsMake(8, 0, 8, 0);
-    
-    _add_list_button = [UIButton new];
+    _actions_stack_view.spacing = 10;
+
+    _add_list_button = [UIButton buttonWithType:UIButtonTypeCustom];
     [_add_list_button setImage:[UIImage systemImageNamed:@"chevron.down"] forState:UIControlStateNormal];
     [_add_list_button setMenu:[self makeAddListButtonMenu]];
     _add_list_button.showsMenuAsPrimaryAction = YES;
+    _add_list_button.semanticContentAttribute = UISemanticContentAttributeForceRightToLeft;
     _add_list_button.layer.cornerRadius = 14.0;
-    _add_list_button.contentEdgeInsets = UIEdgeInsetsMake(0, 6, 0, 6);
-    
-    _bookmark_button = [UIButton new];
+    _add_list_button.layer.borderWidth = 1.0;
+    _add_list_button.contentEdgeInsets = UIEdgeInsetsMake(0, 12, 0, 12);
+    _add_list_button.imageEdgeInsets = UIEdgeInsetsMake(0, 6, 0, -6);
+    _add_list_button.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
+    [_add_list_button setContentHuggingPriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
+
+    _bookmark_button = [UIButton buttonWithType:UIButtonTypeCustom];
     [_bookmark_button addTarget:self action:@selector(onBookmarkButtonPressed:) forControlEvents:UIControlEventTouchUpInside];
     _bookmark_button.layer.cornerRadius = 14.0;
-    _bookmark_button.contentEdgeInsets = UIEdgeInsetsMake(0, 6, 0, 6);
-    
-    _play_button = [UIButton new];
+    _bookmark_button.layer.borderWidth = 1.0;
+    _bookmark_button.contentEdgeInsets = UIEdgeInsetsMake(0, 12, 0, 12);
+    _bookmark_button.imageEdgeInsets = UIEdgeInsetsMake(0, -4, 0, 4);
+    _bookmark_button.titleEdgeInsets = UIEdgeInsetsMake(0, 4, 0, -4);
+    _bookmark_button.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
+    [_bookmark_button setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+
+    _comments_button = [UIButton buttonWithType:UIButtonTypeCustom];
+    [_comments_button setImage:[UIImage systemImageNamed:@"bubble.left"] forState:UIControlStateNormal];
+    [_comments_button addTarget:self action:@selector(onCommentsButtonPressed:) forControlEvents:UIControlEventTouchUpInside];
+    _comments_button.layer.cornerRadius = 14.0;
+    _comments_button.layer.borderWidth = 1.0;
+    _comments_button.contentEdgeInsets = UIEdgeInsetsMake(0, 12, 0, 12);
+    _comments_button.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
+    [_comments_button setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+    [_comments_button.widthAnchor constraintGreaterThanOrEqualToConstant:50].active = YES;
+
+    [_actions_stack_view addArrangedSubview:_add_list_button];
+    [_actions_stack_view addArrangedSubview:_bookmark_button];
+    [_actions_stack_view addArrangedSubview:_comments_button];
+
+    UIStackView* play_row = [UIStackView new];
+    play_row.translatesAutoresizingMaskIntoConstraints = NO;
+    play_row.axis = UILayoutConstraintAxisHorizontal;
+    play_row.alignment = UIStackViewAlignmentFill;
+    play_row.distribution = UIStackViewDistributionFill;
+    play_row.spacing = 10;
+
+    _play_button = [UIButton buttonWithType:UIButtonTypeCustom];
     [_play_button setTitle:NSLocalizedString(@"app.release.play_button.title", "") forState:UIControlStateNormal];
     [_play_button setImage:[UIImage systemImageNamed:@"play.fill"] forState:UIControlStateNormal];
     _play_button.imageEdgeInsets = UIEdgeInsetsMake(0, -8, 0, 8);
-    _play_button.layer.cornerRadius = 12.0;
+    _play_button.titleEdgeInsets = UIEdgeInsetsMake(0, 8, 0, -8);
+    _play_button.layer.cornerRadius = 16.0;
+    _play_button.titleLabel.font = [UIFont systemFontOfSize:17 weight:UIFontWeightSemibold];
     [_play_button addTarget:self action:@selector(onPlayButtonPressed:) forControlEvents:UIControlEventTouchUpInside];
+
+    _more_button = [UIButton buttonWithType:UIButtonTypeCustom];
+    [_more_button setImage:[UIImage systemImageNamed:@"ellipsis"] forState:UIControlStateNormal];
+    _more_button.imageView.transform = CGAffineTransformMakeRotation(M_PI_2);
+    [_more_button setMenu:[self makeMoreButtonMenu]];
+    _more_button.showsMenuAsPrimaryAction = YES;
+    _more_button.layer.cornerRadius = 16.0;
+    [_more_button.widthAnchor constraintEqualToConstant:46].active = YES;
+
+    [play_row addArrangedSubview:_play_button];
+    [play_row addArrangedSubview:_more_button];
 
     _note_label = [UILabel new];
     _note_label.numberOfLines = 0;
-    _note_label.textAlignment = NSTextAlignmentJustified;
-    
-    _info_stack_view = [UIStackView new];
-    _info_stack_view.axis = UILayoutConstraintAxisVertical;
-    _info_stack_view.distribution = UIStackViewDistributionEqualSpacing;
-    _info_stack_view.alignment = UIStackViewAlignmentFill;
-    
-    _tags_label = [UILabel new];
-    
-    _prod_info_view = [[ReleaseNamedImageView alloc] initWithImage:[UIImage systemImageNamed:@"a.circle"]];
-    _ep_info_view = [[ReleaseNamedImageView alloc] initWithImage:[UIImage systemImageNamed:@"rectangle.stack"]];
+    _note_label.textAlignment = NSTextAlignmentNatural;
+    _note_label.font = [UIFont systemFontOfSize:15 weight:UIFontWeightRegular];
+    _note_label.textColor = [AppColorProvider textSecondaryColor];
+    _note_label.hidden = YES;
+
+    _prod_info_view = [[ReleaseNamedImageView alloc] initWithImage:[UIImage systemImageNamed:@"flag"]];
+    _ep_info_view = [[ReleaseNamedImageView alloc] initWithImage:[UIImage systemImageNamed:@"tv"]];
     _status_info_view = [[ReleaseNamedImageView alloc] initWithImage:[UIImage systemImageNamed:@"calendar"]];
     _author_info_view = [[ReleaseNamedImageView alloc] initWithImage:[UIImage systemImageNamed:@"person.3"]];
-    
+
+    _tags_label = [UILabel new];
+    _tags_label.numberOfLines = 0;
+    _tags_label.font = [UIFont systemFontOfSize:15 weight:UIFontWeightRegular];
+
     _description_label = [ExpandableLabel new];
-    
+    _description_label.delegate = self;
+    [_description_label setNumberOfLines:3];
+    [_description_label setFont:[UIFont systemFontOfSize:15 weight:UIFontWeightRegular]];
+    [_description_label setTextAlignment:NSTextAlignmentNatural];
+    [_description_label setExpandTitle:NSLocalizedString(@"app.release.description.expand", "")];
+
+    [_body_stack_view addArrangedSubview:_title_row_stack_view];
+    [_body_stack_view addArrangedSubview:_actions_stack_view];
+    [_body_stack_view addArrangedSubview:play_row];
+    [_body_stack_view addArrangedSubview:_prod_info_view];
+    [_body_stack_view addArrangedSubview:_ep_info_view];
+    [_body_stack_view addArrangedSubview:_status_info_view];
+    [_body_stack_view addArrangedSubview:_author_info_view];
+    [_body_stack_view addArrangedSubview:_tags_label];
+    [_body_stack_view addArrangedSubview:_description_label];
+    [_body_stack_view addArrangedSubview:_note_label];
+
+    [_body_stack_view setCustomSpacing:16 afterView:_title_row_stack_view];
+    [_body_stack_view setCustomSpacing:16 afterView:_actions_stack_view];
+    [_body_stack_view setCustomSpacing:20 afterView:play_row];
+    [_body_stack_view setCustomSpacing:12 afterView:_author_info_view];
+    [_body_stack_view setCustomSpacing:12 afterView:_tags_label];
+    [_body_stack_view setCustomSpacing:14 afterView:_description_label];
+
     _rating_view = [ReleaseRatingView new];
     _rating_view.delegate = self;
     
@@ -953,28 +1175,13 @@
     [comments_section_view setShowAllHandler:^{
         [weak_self onCommentsShowAllPresed];
     }];
+    _comments_section_view = comments_section_view;
     [_named_sections addObject:comments_section_view];
     
-    [_scroll_view addSubview:_content_stack_view];
-    [_content_stack_view addArrangedSubview:_release_image_view];
-    [_content_stack_view addArrangedSubview:_title_label];
-    [_content_stack_view addArrangedSubview:_orig_title_label];
-    [_content_stack_view addArrangedSubview:_actions_stack_view];
-    [_content_stack_view addArrangedSubview:_play_button];
-    [_content_stack_view addArrangedSubview:_note_label];
-    [_content_stack_view addArrangedSubview:_prod_info_view];
-    [_content_stack_view addArrangedSubview:_ep_info_view];
-    [_content_stack_view addArrangedSubview:_status_info_view];
-    [_content_stack_view addArrangedSubview:_author_info_view];
-    [_content_stack_view addArrangedSubview:_tags_label];
-    [_content_stack_view addArrangedSubview:_description_label];
-    
-    [_actions_stack_view addArrangedSubview:[UIView new]];
-    [_actions_stack_view addArrangedSubview:_add_list_button];
-    [_actions_stack_view addArrangedSubview:[UIView new]];
-    [_actions_stack_view addArrangedSubview:_bookmark_button];
-    [_actions_stack_view addArrangedSubview:[UIView new]];
-    
+    [_content_stack_view addArrangedSubview:_hero_container];
+    [_content_stack_view addArrangedSubview:_body_container];
+    [_content_stack_view setCustomSpacing:18 afterView:_body_container];
+
     for (NamedSectionView* named_section : _named_sections) {
         [_content_stack_view addArrangedSubview:named_section];
         named_section.layoutMargins = UIEdgeInsetsMake(10, 0, 0, 0);
@@ -985,14 +1192,25 @@
     
     [self refresh];
     
+    [_scroll_view addSubview:_content_stack_view];
     _content_stack_view.translatesAutoresizingMaskIntoConstraints = NO;
+    _hero_container.translatesAutoresizingMaskIntoConstraints = NO;
+    _hero_backdrop_view.translatesAutoresizingMaskIntoConstraints = NO;
+    _hero_blur_view.translatesAutoresizingMaskIntoConstraints = NO;
     _release_image_view.translatesAutoresizingMaskIntoConstraints = NO;
+    _body_container.translatesAutoresizingMaskIntoConstraints = NO;
+    _body_stack_view.translatesAutoresizingMaskIntoConstraints = NO;
     _title_label.translatesAutoresizingMaskIntoConstraints = NO;
     _orig_title_label.translatesAutoresizingMaskIntoConstraints = NO;
+    _age_rating_badge.translatesAutoresizingMaskIntoConstraints = NO;
+    _title_text_stack_view.translatesAutoresizingMaskIntoConstraints = NO;
+    _title_row_stack_view.translatesAutoresizingMaskIntoConstraints = NO;
     _play_button.translatesAutoresizingMaskIntoConstraints = NO;
+    _more_button.translatesAutoresizingMaskIntoConstraints = NO;
     _note_label.translatesAutoresizingMaskIntoConstraints = NO;
     _add_list_button.translatesAutoresizingMaskIntoConstraints = NO;
     _bookmark_button.translatesAutoresizingMaskIntoConstraints = NO;
+    _comments_button.translatesAutoresizingMaskIntoConstraints = NO;
     _actions_stack_view.translatesAutoresizingMaskIntoConstraints = NO;
     _prod_info_view.translatesAutoresizingMaskIntoConstraints = NO;
     _ep_info_view.translatesAutoresizingMaskIntoConstraints = NO;
@@ -1001,33 +1219,37 @@
     _tags_label.translatesAutoresizingMaskIntoConstraints = NO;
     _description_label.translatesAutoresizingMaskIntoConstraints = NO;
     [NSLayoutConstraint activateConstraints:@[
-        [_content_stack_view.topAnchor constraintEqualToAnchor:_scroll_view.topAnchor],
-        [_content_stack_view.leadingAnchor constraintEqualToAnchor:_scroll_view.leadingAnchor],
-        [_content_stack_view.trailingAnchor constraintEqualToAnchor:_scroll_view.trailingAnchor],
-        [_content_stack_view.widthAnchor constraintEqualToAnchor:_scroll_view.widthAnchor],
-        [_content_stack_view.bottomAnchor constraintEqualToAnchor:_scroll_view.bottomAnchor],
-//        [_content_stack_view.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor], // wow, how this expand/collapse effect works??
-        
-        [_release_image_view.heightAnchor constraintEqualToConstant:300],
-        [_release_image_view.widthAnchor constraintEqualToAnchor:_release_image_view.heightAnchor multiplier:(2. / 3)],
-        
-        [_title_label.widthAnchor constraintEqualToAnchor:_content_stack_view.layoutMarginsGuide.widthAnchor constant:-50],
+        [_content_stack_view.topAnchor constraintEqualToAnchor:_scroll_view.contentLayoutGuide.topAnchor],
+        [_content_stack_view.leadingAnchor constraintEqualToAnchor:_scroll_view.contentLayoutGuide.leadingAnchor],
+        [_content_stack_view.trailingAnchor constraintEqualToAnchor:_scroll_view.contentLayoutGuide.trailingAnchor],
+        [_content_stack_view.bottomAnchor constraintEqualToAnchor:_scroll_view.contentLayoutGuide.bottomAnchor],
+        [_content_stack_view.widthAnchor constraintEqualToAnchor:_scroll_view.frameLayoutGuide.widthAnchor],
 
-        [_orig_title_label.widthAnchor constraintEqualToAnchor:_content_stack_view.layoutMarginsGuide.widthAnchor constant:-50],
-        
-        [_actions_stack_view.widthAnchor constraintEqualToAnchor:_content_stack_view.layoutMarginsGuide.widthAnchor],
-        [_actions_stack_view.heightAnchor constraintEqualToConstant:52],
-        
-        [_prod_info_view.widthAnchor constraintEqualToAnchor:_content_stack_view.layoutMarginsGuide.widthAnchor],
-        [_ep_info_view.widthAnchor constraintEqualToAnchor:_content_stack_view.layoutMarginsGuide.widthAnchor],
-        [_status_info_view.widthAnchor constraintEqualToAnchor:_content_stack_view.layoutMarginsGuide.widthAnchor],
-        [_author_info_view.widthAnchor constraintEqualToAnchor:_content_stack_view.layoutMarginsGuide.widthAnchor],
-        [_description_label.widthAnchor constraintEqualToAnchor:_content_stack_view.layoutMarginsGuide.widthAnchor],
+        [_hero_container.heightAnchor constraintEqualToConstant:350],
 
-        [_play_button.widthAnchor constraintEqualToAnchor:_content_stack_view.layoutMarginsGuide.widthAnchor],
-        [_play_button.heightAnchor constraintEqualToConstant:48],
-        
-        [_note_label.widthAnchor constraintEqualToAnchor:_content_stack_view.layoutMarginsGuide.widthAnchor],
+        [_hero_backdrop_view.topAnchor constraintEqualToAnchor:_hero_container.topAnchor],
+        [_hero_backdrop_view.leadingAnchor constraintEqualToAnchor:_hero_container.leadingAnchor],
+        [_hero_backdrop_view.trailingAnchor constraintEqualToAnchor:_hero_container.trailingAnchor],
+        [_hero_backdrop_view.bottomAnchor constraintEqualToAnchor:_hero_container.bottomAnchor],
+
+        [_hero_blur_view.topAnchor constraintEqualToAnchor:_hero_container.topAnchor],
+        [_hero_blur_view.leadingAnchor constraintEqualToAnchor:_hero_container.leadingAnchor],
+        [_hero_blur_view.trailingAnchor constraintEqualToAnchor:_hero_container.trailingAnchor],
+        [_hero_blur_view.bottomAnchor constraintEqualToAnchor:_hero_container.bottomAnchor],
+
+        [_release_image_view.topAnchor constraintEqualToAnchor:_hero_container.topAnchor constant:96],
+        [_release_image_view.leadingAnchor constraintEqualToAnchor:_hero_container.leadingAnchor constant:16],
+        [_release_image_view.trailingAnchor constraintEqualToAnchor:_hero_container.trailingAnchor constant:-16],
+        [_release_image_view.bottomAnchor constraintEqualToAnchor:_hero_container.bottomAnchor constant:-26],
+
+        [_body_stack_view.topAnchor constraintEqualToAnchor:_body_container.topAnchor constant:18],
+        [_body_stack_view.leadingAnchor constraintEqualToAnchor:_body_container.leadingAnchor constant:16],
+        [_body_stack_view.trailingAnchor constraintEqualToAnchor:_body_container.trailingAnchor constant:-16],
+        [_body_stack_view.bottomAnchor constraintEqualToAnchor:_body_container.bottomAnchor constant:-4],
+
+        [_actions_stack_view.heightAnchor constraintEqualToConstant:46],
+        [_play_button.heightAnchor constraintEqualToConstant:52],
+        [_more_button.heightAnchor constraintEqualToConstant:52]
     ]];
     
     _is_ui_inited = YES;
@@ -1037,23 +1259,58 @@
     self.view.backgroundColor = [AppColorProvider backgroundColor];
 }
 
+-(void)updateHeroGradient {
+    if (!_hero_gradient) return;
+    if (self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark) {
+        _hero_gradient.colors = @[
+            (id)[[UIColor colorWithRed:0x0c/255.0 green:0x0c/255.0 blue:0x0c/255.0 alpha:0.55] CGColor],
+            (id)[[UIColor colorWithRed:0x0c/255.0 green:0x0c/255.0 blue:0x0c/255.0 alpha:0.15] CGColor],
+            (id)[[UIColor colorWithRed:0x12/255.0 green:0x12/255.0 blue:0x12/255.0 alpha:1.0] CGColor]
+        ];
+    } else {
+        _hero_gradient.colors = @[
+            (id)[[UIColor colorWithRed:0x0c/255.0 green:0x0c/255.0 blue:0x0c/255.0 alpha:0.45] CGColor],
+            (id)[[UIColor colorWithRed:0x0c/255.0 green:0x0c/255.0 blue:0x0c/255.0 alpha:0.10] CGColor],
+            (id)[[UIColor colorWithRed:0xf2/255.0 green:0xf2/255.0 blue:0xf5/255.0 alpha:1.0] CGColor]
+        ];
+    }
+}
+
+-(void)applyTheme {
+    UIColor* text_color = [AppColorProvider textColor];
+    UIColor* secondary_color = [AppColorProvider textSecondaryColor];
+    UIColor* border_color = [[secondary_color colorWithAlphaComponent:0.35] resolvedColorWithTraitCollection:self.traitCollection];
+
+    _title_label.textColor = text_color;
+    _orig_title_label.textColor = secondary_color;
+    _note_label.textColor = secondary_color;
+
+    _age_rating_badge.layer.borderColor = border_color.CGColor;
+    [_age_rating_badge setTitleColor:secondary_color forState:UIControlStateNormal];
+
+    _add_list_button.layer.borderColor = border_color.CGColor;
+    _add_list_button.tintColor = text_color;
+    [_add_list_button setTitleColor:text_color forState:UIControlStateNormal];
+
+    _comments_button.layer.borderColor = border_color.CGColor;
+    _comments_button.tintColor = text_color;
+    [_comments_button setTitleColor:text_color forState:UIControlStateNormal];
+
+    _more_button.tintColor = text_color;
+    if (_release) {
+        [self updateBookmarkButton];
+    }
+
+    BOOL dark = self.traitCollection.userInterfaceStyle != UIUserInterfaceStyleLight;
+    _play_button.backgroundColor = dark ? [UIColor whiteColor] : [UIColor colorWithRed:0x1f/255.0 green:0x1f/255.0 blue:0x21/255.0 alpha:1.0];
+    UIColor* play_color = dark ? [UIColor blackColor] : [UIColor whiteColor];
+    [_play_button setTitleColor:play_color forState:UIControlStateNormal];
+    _play_button.tintColor = play_color;
+}
+
 -(void)setupLayout {
-    _release_image_view.backgroundColor = [AppColorProvider foregroundColor1];
-    _title_label.textColor = [AppColorProvider textColor];
-    _orig_title_label.textColor = [AppColorProvider textSecondaryColor];
-    _add_list_button.backgroundColor = [AppColorProvider foregroundColor1];
-    _add_list_button.tintColor = [AppColorProvider primaryColor];
-    _add_list_button.titleLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
-    [_add_list_button setTitleColor:[AppColorProvider textColor] forState:UIControlStateNormal];
-    _bookmark_button.backgroundColor = [AppColorProvider foregroundColor1];
-    _bookmark_button.tintColor = [AppColorProvider primaryColor];
-    _bookmark_button.titleLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
-    [_bookmark_button setTitleColor:[AppColorProvider textColor] forState:UIControlStateNormal];
-    _play_button.backgroundColor = [AppColorProvider primaryColor];
-    _play_button.titleLabel.font = [UIFont systemFontOfSize:16 weight:UIFontWeightBold];
-    [_play_button setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
-    _play_button.tintColor = [UIColor whiteColor];
-    _note_label.textColor = [AppColorProvider textSecondaryColor];
+    self.navigationItem.title = TO_NSSTRING(_release->title_ru);
+    [self applyTheme];
 }
 
 -(void)loadRelease {
@@ -1087,41 +1344,93 @@
     self.navigationItem.title = TO_NSSTRING(_release->title_ru);
     
     _title_label.text = TO_NSSTRING(_release->title_ru);
-    _orig_title_label.text = TO_NSSTRING(_release->title_original);
-    
+
+    NSString* original_title = TO_NSSTRING(_release->title_original);
+    _orig_title_label.text = original_title;
+    _orig_title_label.hidden = original_title.length == 0;
+
+    if (_release->age_rating != anixart::Release::AgeRating::Unknown) {
+        [_age_rating_badge setTitle:[ReleasesPageableDataProvider getAgeRatingNameFor:_release->age_rating] forState:UIControlStateNormal];
+        _age_rating_badge.hidden = NO;
+    } else {
+        [_age_rating_badge setTitle:@"" forState:UIControlStateNormal];
+        _age_rating_badge.hidden = YES;
+    }
+
     [self updateAddListButton];
-    
-    [_bookmark_button setTitle:[@(_release->favorite_count) stringValue] forState:UIControlStateNormal];
     [self updateBookmarkButton];
-    
+
+    NSString* comments_title = _release->comment_count > 0 ? [self formatCount:_release->comment_count] : @"";
+    [_comments_button setTitle:comments_title forState:UIControlStateNormal];
+
     NSString* note = TO_NSSTRING(_release->note);
-//    NSData* note_data = [NSData dataWithBytes:_release->note.c_str() length:_release->note.size()];
-//    NSData* note_data = [note dataUsingEncoding:NSUTF16StringEncoding];
-//    _note_label.attributedText = [[NSAttributedString alloc] initWithData:note_data options:@{
-//        NSDocumentTypeDocumentAttribute: NSHTMLTextDocumentType
-//    } documentAttributes:nil error:nil];
-    
-    _note_label.text = [HTMLStyleFormatter stringFromString:note];
-    
+    NSString* note_text = [HTMLStyleFormatter stringFromString:note];
+    _note_label.text = note_text;
+    _note_label.hidden = note_text.length == 0;
+
+    NSMutableArray<NSString*>* place_parts = [NSMutableArray array];
+    if (!_release->country.empty()) {
+        [place_parts addObject:TO_NSSTRING(_release->country)];
+    }
+    NSString* year = TO_NSSTRING(_release->year);
+    if (year.length > 0) {
+        NSString* season_name = [[ReleasesPageableDataProvider getSeasonNameFor:_release->season] lowercaseString];
+        [place_parts addObject:[NSString stringWithFormat:@"%@ %@ %@", season_name, year, NSLocalizedString(@"app.release.general.year.end", "")]];
+    }
+    NSString* prod_info_content = [place_parts componentsJoinedByString:@", "];
+
     NSString* ep_count = _release->episodes_total != 0 ? [@(_release->episodes_total) stringValue] : @"?";
-    
-    NSString* prod_info_content = [NSString stringWithFormat:@"%@, %@ %@ %@", TO_NSSTRING(_release->country), [ReleasesPageableDataProvider getSeasonNameFor:_release->season], TO_NSSTRING(_release->year), NSLocalizedString(@"app.release.general.year.end", "")];
-    NSString* ep_info_content = [NSString stringWithFormat:@"%d/%@ %@ %ld %@", _release->episodes_released, ep_count, NSLocalizedString(@"app.release.general.ep_info.separator", ""), _release->duration.count(), NSLocalizedString(@"app.release.general.ep_info.end", "")];
-    NSString* status_info_content = [NSString stringWithFormat:@"%@, %@%@", [ReleasesPageableDataProvider getCategoryNameFor:_release->category], [ReleasesPageableDataProvider getStatusNameFor:_release->status], [self makeAiredOnString]];
-    NSString* author_info_content = [NSString stringWithFormat:@"%@ %@", NSLocalizedString(@"app.release.general.author_info.studio", ""), TO_NSSTRING(_release->studio)];
+    if (_release->episodes_released > 0 && _release->episodes_total > 0 && _release->episodes_released != _release->episodes_total) {
+        ep_count = [NSString stringWithFormat:@"%d/%d", _release->episodes_released, _release->episodes_total];
+    }
+    NSString* ep_info_content;
+    if (_release->duration.count() > 0) {
+        ep_info_content = [NSString stringWithFormat:@"%@ %@ ~%ld %@", ep_count, NSLocalizedString(@"app.release.general.ep_info.separator", ""), _release->duration.count(), NSLocalizedString(@"app.release.general.ep_info.end", "")];
+    } else {
+        ep_info_content = [NSString stringWithFormat:@"%@ %@", ep_count, NSLocalizedString(@"app.release.episode_count.end", "")];
+    }
+
+    NSString* status_name = [[ReleasesPageableDataProvider getStatusNameFor:_release->status] lowercaseString];
+    NSString* status_info_content = [NSString stringWithFormat:@"%@, %@%@", [ReleasesPageableDataProvider getCategoryNameFor:_release->category], status_name, [self makeAiredOnString]];
+
+    NSMutableArray<NSString*>* author_parts = [NSMutableArray array];
+    if (!_release->studio.empty()) {
+        [author_parts addObject:[NSString stringWithFormat:@"%@ %@", NSLocalizedString(@"app.release.general.author_info.studio", ""), TO_NSSTRING(_release->studio)]];
+    }
     if (!_release->author.empty()) {
-        author_info_content = [author_info_content stringByAppendingFormat:@"\n%@ %@", NSLocalizedString(@"app.release.general.author_info.author", ""), TO_NSSTRING(_release->author)];
+        [author_parts addObject:[NSString stringWithFormat:@"%@ %@", NSLocalizedString(@"app.release.general.author_info.author", ""), TO_NSSTRING(_release->author)]];
     }
     if (!_release->director.empty()) {
-        author_info_content = [author_info_content stringByAppendingFormat:@"\n%@ %@", NSLocalizedString(@"app.release.general.author_info.director", ""), TO_NSSTRING(_release->director)];
+        [author_parts addObject:[NSString stringWithFormat:@"%@ %@", NSLocalizedString(@"app.release.general.author_info.director", ""), TO_NSSTRING(_release->director)]];
     }
+    NSString* author_info_content = [author_parts componentsJoinedByString:@", "];
     
     [_prod_info_view setContent:prod_info_content];
     [_ep_info_view setContent:ep_info_content];
     [_status_info_view setContent:status_info_content];
     [_author_info_view setContent:author_info_content];
-    
-    [_description_label setText:TO_NSSTRING(_release->description)];
+    _prod_info_view.hidden = prod_info_content.length == 0;
+    _ep_info_view.hidden = ep_info_content.length == 0;
+    _status_info_view.hidden = status_info_content.length == 0;
+    _author_info_view.hidden = author_info_content.length == 0;
+
+    NSString* genres = TO_NSSTRING(_release->genres);
+    if (genres.length > 0) {
+        UIColor* genres_color = [AppColorProvider textColor];
+        _tags_label.attributedText = [[NSAttributedString alloc] initWithString:genres attributes:@{
+            NSFontAttributeName: _tags_label.font,
+            NSForegroundColorAttributeName: genres_color,
+            NSUnderlineStyleAttributeName: @(NSUnderlineStyleSingle),
+            NSUnderlineColorAttributeName: genres_color
+        }];
+    } else {
+        _tags_label.attributedText = nil;
+    }
+    _tags_label.hidden = genres.length == 0;
+
+    NSString* description = TO_NSSTRING(_release->description);
+    [_description_label setText:description];
+    _description_label.hidden = description.length == 0;
     
     [_rating_view setRelease:_release];
     
@@ -1147,39 +1456,92 @@
         [_comments_view_controller setDataProvider:comments_data_provider];
     }
     
-    [_release_image_view tryLoadImageWithURL:[NSURL URLWithString:TO_NSSTRING(_release->image_url)]];
+    NSString* image_url_string = TO_NSSTRING(_release->image_url);
+    if (image_url_string.length > 0) {
+        NSURL* image_url = [NSURL URLWithString:image_url_string];
+        if (image_url) {
+            [_hero_backdrop_view tryLoadImageWithURL:image_url];
+            [_release_image_view tryLoadImageWithURL:image_url];
+        }
+    }
+}
+
+-(NSString*)formatCount:(NSInteger)count {
+    NSNumberFormatter* formatter = [NSNumberFormatter new];
+    formatter.numberStyle = NSNumberFormatterDecimalStyle;
+    formatter.locale = [NSLocale localeWithLocaleIdentifier:@"ru_RU"];
+    formatter.groupingSeparator = @" ";
+    return [formatter stringFromNumber:@(count)] ?: [@(count) stringValue];
 }
 
 -(void)updateBookmarkButton {
-    if (_release->is_favorite) {
+    BOOL is_favorite = _release->is_favorite;
+    if (is_favorite) {
         [_bookmark_button setImage:[UIImage systemImageNamed:@"bookmark.fill"] forState:UIControlStateNormal];
     } else {
         [_bookmark_button setImage:[UIImage systemImageNamed:@"bookmark"] forState:UIControlStateNormal];
     }
+    [_bookmark_button setTitle:[self formatCount:_release->favorite_count] forState:UIControlStateNormal];
+
+    UIColor* gold = [UIColor colorWithRed:0xe2/255.0 green:0xb8/255.0 blue:0x4d/255.0 alpha:1.0];
+    UIColor* title_color = is_favorite ? gold : [AppColorProvider textColor];
+    UIColor* border_color = is_favorite ? gold : [[[AppColorProvider textSecondaryColor] colorWithAlphaComponent:0.35] resolvedColorWithTraitCollection:self.traitCollection];
+    [_bookmark_button setTitleColor:title_color forState:UIControlStateNormal];
+    _bookmark_button.tintColor = title_color;
+    _bookmark_button.layer.borderColor = border_color.CGColor;
 }
+
+-(NSString*)listStatusNameFor:(anixart::Profile::ListStatus)status {
+    if (status == anixart::Profile::ListStatus::NotWatching) {
+        return NSLocalizedString(@"app.release.list_status.not_watching", "");
+    }
+    return [ProfileListsView getListStatusName:status];
+}
+
 -(void)updateAddListButton {
-    [_add_list_button setTitle:[ProfileListsView getListStatusName:_release->profile_list_status] forState:UIControlStateNormal];
+    [_add_list_button setTitle:[self listStatusNameFor:_release->profile_list_status] forState:UIControlStateNormal];
 }
 
 -(UIMenu*)makeAddListButtonMenu {
+    __weak auto weak_self = self;
+    UIMenu* menu = [UIMenu menuWithChildren:@[
+        [UIAction actionWithTitle:[self listStatusNameFor:anixart::Profile::ListStatus::NotWatching] image:nil identifier:nil handler:^(UIAction* action) {
+            [weak_self onAddListMenuItemSelected:anixart::Profile::ListStatus::NotWatching];
+        }],
+        [UIAction actionWithTitle:[self listStatusNameFor:anixart::Profile::ListStatus::Watching] image:nil identifier:nil handler:^(UIAction* action) {
+            [weak_self onAddListMenuItemSelected:anixart::Profile::ListStatus::Watching];
+        }],
+        [UIAction actionWithTitle:[self listStatusNameFor:anixart::Profile::ListStatus::Plan] image:nil identifier:nil handler:^(UIAction* action) {
+            [weak_self onAddListMenuItemSelected:anixart::Profile::ListStatus::Plan];
+        }],
+        [UIAction actionWithTitle:[self listStatusNameFor:anixart::Profile::ListStatus::Watched] image:nil identifier:nil handler:^(UIAction* action) {
+            [weak_self onAddListMenuItemSelected:anixart::Profile::ListStatus::Watched];
+        }],
+        [UIAction actionWithTitle:[self listStatusNameFor:anixart::Profile::ListStatus::HoldOn] image:nil identifier:nil handler:^(UIAction* action) {
+            [weak_self onAddListMenuItemSelected:anixart::Profile::ListStatus::HoldOn];
+        }],
+        [UIAction actionWithTitle:[self listStatusNameFor:anixart::Profile::ListStatus::Dropped] image:nil identifier:nil handler:^(UIAction* action) {
+            [weak_self onAddListMenuItemSelected:anixart::Profile::ListStatus::Dropped];
+        }]
+    ]];
+    return menu;
+}
+
+-(UIMenu*)makeMoreButtonMenu {
+    __weak auto weak_self = self;
     return [UIMenu menuWithChildren:@[
-        [UIAction actionWithTitle:[ProfileListsView getListStatusName:anixart::Profile::ListStatus::NotWatching] image:nil identifier:nil handler:^(UIAction* action) {
-            [self onAddListMenuItemSelected:anixart::Profile::ListStatus::NotWatching];
+        [UIAction actionWithTitle:NSLocalizedString(@"app.release.copy_title", "") image:[UIImage systemImageNamed:@"doc.on.doc"] identifier:nil handler:^(UIAction* action) {
+            ReleaseViewController* vc = weak_self;
+            if (!vc || !vc->_release) return;
+            [UIPasteboard generalPasteboard].string = TO_NSSTRING(vc->_release->title_ru);
         }],
-        [UIAction actionWithTitle:[ProfileListsView getListStatusName:anixart::Profile::ListStatus::Watching] image:nil identifier:nil handler:^(UIAction* action) {
-            [self onAddListMenuItemSelected:anixart::Profile::ListStatus::Watching];
+        [UIAction actionWithTitle:NSLocalizedString(@"app.release.copy_orig_title", "") image:[UIImage systemImageNamed:@"doc.on.doc"] identifier:nil handler:^(UIAction* action) {
+            ReleaseViewController* vc = weak_self;
+            if (!vc || !vc->_release) return;
+            [UIPasteboard generalPasteboard].string = TO_NSSTRING(vc->_release->title_original);
         }],
-        [UIAction actionWithTitle:[ProfileListsView getListStatusName:anixart::Profile::ListStatus::Plan] image:nil identifier:nil handler:^(UIAction* action) {
-            [self onAddListMenuItemSelected:anixart::Profile::ListStatus::Plan];
-        }],
-        [UIAction actionWithTitle:[ProfileListsView getListStatusName:anixart::Profile::ListStatus::Watched] image:nil identifier:nil handler:^(UIAction* action) {
-            [self onAddListMenuItemSelected:anixart::Profile::ListStatus::Watched];
-        }],
-        [UIAction actionWithTitle:[ProfileListsView getListStatusName:anixart::Profile::ListStatus::HoldOn] image:nil identifier:nil handler:^(UIAction* action) {
-            [self onAddListMenuItemSelected:anixart::Profile::ListStatus::HoldOn];
-        }],
-        [UIAction actionWithTitle:[ProfileListsView getListStatusName:anixart::Profile::ListStatus::Dropped] image:nil identifier:nil handler:^(UIAction* action) {
-            [self onAddListMenuItemSelected:anixart::Profile::ListStatus::Dropped];
+        [UIAction actionWithTitle:NSLocalizedString(@"app.release.share", "") image:[UIImage systemImageNamed:@"square.and.arrow.up"] identifier:nil handler:^(UIAction* action) {
+            [weak_self onShareButtonPressed:nil];
         }]
     ]];
 }
@@ -1221,6 +1583,8 @@
     }
     
     _scroll_view.hidden = errored;
+    _back_button.hidden = NO;
+    _share_button.hidden = errored || !_release;
     if (errored) {
         _scroll_view.refreshControl = nil;
         return;
@@ -1244,6 +1608,33 @@
     }];
 }
 
+-(void)onBackButtonPressed:(UIButton*)sender {
+    [self.navigationController popViewControllerAnimated:YES];
+}
+
+-(void)onShareButtonPressed:(UIButton*)sender {
+    if (!_release) return;
+    NSString* title = TO_NSSTRING(_release->title_ru);
+    UIActivityViewController* activity_view_controller = [[UIActivityViewController alloc] initWithActivityItems:@[title ?: @""] applicationActivities:nil];
+    if (activity_view_controller.popoverPresentationController) {
+        activity_view_controller.popoverPresentationController.sourceView = _share_button;
+        activity_view_controller.popoverPresentationController.sourceRect = _share_button.bounds;
+    }
+    [self presentViewController:activity_view_controller animated:YES completion:nil];
+}
+
+-(void)onCommentsButtonPressed:(UIButton*)sender {
+    if (!_comments_section_view) return;
+    CGRect rect = [_comments_section_view convertRect:_comments_section_view.bounds toView:_scroll_view];
+    [_scroll_view scrollRectToVisible:rect animated:YES];
+}
+
+-(void)didExpandPressedForExpandableLabel:(ExpandableLabel*)expandable_label {
+    [UIView animateWithDuration:0.2 animations:^{
+        [self.view layoutIfNeeded];
+    }];
+}
+
 -(IBAction)onPlayButtonPressed:(UIButton*)sender {
     [self.navigationController pushViewController:[[TypeSelectViewController alloc] initWithReleaseID:_release->id] animated:YES];
 }
@@ -1258,6 +1649,7 @@
         return YES;
     } withUICompletion:^{
         self->_release->is_favorite = to_bookmark_on;
+        self->_release->favorite_count += to_bookmark_on ? 1 : -1;
         [self updateBookmarkButton];
     }];
 }

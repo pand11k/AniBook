@@ -61,15 +61,11 @@ anixart::FilterPages::UPtr construct_filter_request_pages(anixart::Api* api, con
     self.view.backgroundColor = [AppColorProvider backgroundColor];
 
     _header_gradient = [CAGradientLayer layer];
-    _header_gradient.colors = @[
-        (id)[UIColor colorWithRed:0xdc/255.0 green:0xea/255.0 blue:0xff/255.0 alpha:1.0].CGColor,
-        (id)[UIColor colorWithRed:0xff/255.0 green:0xe4/255.0 blue:0xea/255.0 alpha:1.0].CGColor,
-        (id)[[AppColorProvider backgroundColor] CGColor]
-    ];
     _header_gradient.locations = @[@0.0, @0.5, @1.0];
     _header_gradient.startPoint = CGPointMake(0, 0);
     _header_gradient.endPoint = CGPointMake(1, 0.35);
     [self.view.layer insertSublayer:_header_gradient atIndex:0];
+    [self updateHeaderGradient];
 
     _top_bar = [[AniTopBarView alloc] initWithDelegate:self];
     [self.view addSubview:_top_bar];
@@ -119,6 +115,26 @@ anixart::FilterPages::UPtr construct_filter_request_pages(anixart::Api* api, con
         [_grid_controller.view.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
         [_grid_controller.view.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor]
     ]];
+}
+-(void)updateHeaderGradient {
+    if (!_header_gradient) return;
+    if (self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark) {
+        _header_gradient.colors = @[
+            (id)[UIColor colorWithRed:0x24/255.0 green:0x30/255.0 blue:0x4a/255.0 alpha:1.0].CGColor,
+            (id)[UIColor colorWithRed:0x4a/255.0 green:0x28/255.0 blue:0x36/255.0 alpha:1.0].CGColor,
+            (id)[UIColor colorWithRed:0x12/255.0 green:0x12/255.0 blue:0x12/255.0 alpha:1.0].CGColor
+        ];
+    } else {
+        _header_gradient.colors = @[
+            (id)[UIColor colorWithRed:0xcf/255.0 green:0xdf/255.0 blue:0xff/255.0 alpha:1.0].CGColor,
+            (id)[UIColor colorWithRed:0xff/255.0 green:0xd6/255.0 blue:0xe2/255.0 alpha:1.0].CGColor,
+            (id)[UIColor colorWithRed:0xf2/255.0 green:0xf2/255.0 blue:0xf5/255.0 alpha:1.0].CGColor
+        ];
+    }
+}
+-(void)traitCollectionDidChange:(UITraitCollection*)previous_trait_collection {
+    [super traitCollectionDidChange:previous_trait_collection];
+    [self updateHeaderGradient];
 }
 -(void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];

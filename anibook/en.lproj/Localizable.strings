@@ -87,7 +87,7 @@
 "app.discover.week_comments" = "Comments of the week";
 
 /* RELEASES */
-"app.release.play_button.title" = "Watch";
+"app.release.play_button.title" = "Play";
 "app.release.add_list_button.menu.title" = "Add to list";
 "app.release.copy" = "Copy...";
 "app.release.copy_title" = "Title";
@@ -147,6 +147,9 @@
 
 "app.release.episode_count.end" = "ep.";
 
+"app.release.list_status.not_watching" = "Not watching";
+"app.release.description.expand" = "More...";
+"app.release.share" = "Share";
 "app.release.list_status.add" = "Add to list";
 "app.release.bookmark.add" = "Add to bookmarks";
 "app.release.bookmark.remove" = "Remove from bookmarks";

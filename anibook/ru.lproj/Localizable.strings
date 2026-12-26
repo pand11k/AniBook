@@ -87,7 +87,7 @@
 "app.discover.week_comments" = "Комментарии недели";
 
 /* RELEASES */
-"app.release.play_button.title" = "Смотреть";
+"app.release.play_button.title" = "Воспроизвести";
 "app.release.add_list_button.menu.title" = "В список";
 "app.release.copy" = "Скопировать...";
 "app.release.copy_title" = "Название";
@@ -147,6 +147,9 @@
 
 "app.release.episode_count.end" = "эп.";
 
+"app.release.list_status.not_watching" = "Не смотрю";
+"app.release.description.expand" = "Подробнее...";
+"app.release.share" = "Поделиться";
 "app.release.list_status.add" = "Добавить в список";
 "app.release.bookmark.add" = "Добавить в закладки";
 "app.release.bookmark.remove" = "Убрать из закладок";
