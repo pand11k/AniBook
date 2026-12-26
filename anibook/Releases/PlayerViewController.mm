@@ -22,8 +22,12 @@ static NSInteger AniPlayerRewindTimeSeconds(void) {
     return value;
 }
 
-@interface PlayerViewController : AVPlayerViewController
+@interface PlayerViewController : UIViewController
+@property(nonatomic, retain) AVPlayerViewController* av_player_controller;
 @property(nonatomic, retain) UIButton* skip_opening_button;
+@property(nonatomic, strong) AVPlayer* player;
+@property(nonatomic, weak) id<AVPlayerViewControllerDelegate> delegate;
+-(void)setDelegate:(id<AVPlayerViewControllerDelegate>)delegate;
 @end
 
 @interface PlayerController ()
@@ -59,15 +63,63 @@ std::string choose_quality(const std::unordered_map<std::string, std::string>& q
 
 @implementation PlayerViewController
 
+-(instancetype)init {
+    self = [super init];
+    if (self) {
+        _av_player_controller = [AVPlayerViewController new];
+    }
+    return self;
+}
+
+-(void)viewDidLoad {
+    [super viewDidLoad];
+    self.view.backgroundColor = [UIColor blackColor];
+
+    if (!_av_player_controller) {
+        _av_player_controller = [AVPlayerViewController new];
+    }
+    _av_player_controller.view.backgroundColor = [UIColor blackColor];
+    _av_player_controller.view.frame = self.view.bounds;
+    _av_player_controller.view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    [self addChildViewController:_av_player_controller];
+    [self.view addSubview:_av_player_controller.view];
+    [_av_player_controller didMoveToParentViewController:self];
+    _av_player_controller.view.userInteractionEnabled = YES;
+}
+
+-(AVPlayer*)player {
+    return _av_player_controller.player;
+}
+
+-(void)setPlayer:(AVPlayer*)player {
+    _av_player_controller.player = player;
+}
+
+-(void)setDelegate:(id<AVPlayerViewControllerDelegate>)delegate {
+    _delegate = delegate;
+    if (!_av_player_controller) {
+        _av_player_controller = [AVPlayerViewController new];
+    }
+    _av_player_controller.delegate = delegate;
+}
+
 -(void)viewDidAppear:(BOOL)animated {
     [super viewDidAppear:animated];
     [self setupSkipOpeningButton];
 }
 
+-(void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    if (self.skip_opening_button) {
+        [self.view bringSubviewToFront:self.skip_opening_button];
+    }
+}
+
 -(void)setupSkipOpeningButton {
-    if (self.skip_opening_button) return;
-    UIView* overlay = self.contentOverlayView;
-    if (!overlay) return;
+    if (self.skip_opening_button) {
+        [self.view bringSubviewToFront:self.skip_opening_button];
+        return;
+    }
     UIButton* button = [UIButton buttonWithType:UIButtonTypeSystem];
     UIButtonConfiguration* config = [UIButtonConfiguration plainButtonConfiguration];
     config.image = [UIImage systemImageNamed:@"goforward" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:14 weight:UIImageSymbolWeightSemibold]];
@@ -75,7 +127,7 @@ std::string choose_quality(const std::unordered_map<std::string, std::string>& q
     config.imagePadding = 6;
     config.imagePlacement = NSDirectionalRectEdgeLeading;
     config.baseForegroundColor = [UIColor whiteColor];
-    config.background.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.6];
+    config.background.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.65];
     config.background.cornerRadius = 19;
     config.contentInsets = NSDirectionalEdgeInsetsMake(8, 12, 8, 12);
     config.titleTextAttributesTransformer = ^NSDictionary<NSAttributedStringKey,id>*(NSDictionary<NSAttributedStringKey,id>* incoming) {
@@ -86,28 +138,35 @@ std::string choose_quality(const std::unordered_map<std::string, std::string>& q
     button.configuration = config;
     button.translatesAutoresizingMaskIntoConstraints = NO;
     [button addTarget:self action:@selector(onSkipOpeningTapped) forControlEvents:UIControlEventTouchUpInside];
-    [overlay addSubview:button];
+    [self.view addSubview:button];
     [NSLayoutConstraint activateConstraints:@[
-        [button.trailingAnchor constraintEqualToAnchor:overlay.trailingAnchor constant:-16],
-        [button.topAnchor constraintEqualToAnchor:overlay.topAnchor constant:64]
+        [button.trailingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor constant:-16],
+        [button.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:16]
     ]];
     self.skip_opening_button = button;
+    [self.view bringSubviewToFront:button];
 }
 
 -(void)onSkipOpeningTapped {
     AVPlayer* player = self.player;
     if (!player) return;
     double current = CMTimeGetSeconds(player.currentTime);
-    if (isnan(current) || !isfinite(current)) current = 0.0;
+    if (isnan(current) || !isfinite(current) || current < 0.0) current = 0.0;
     double target = current + (double)AniPlayerRewindTimeSeconds();
     AVPlayerItem* item = player.currentItem;
     if (item) {
         double duration = CMTimeGetSeconds(item.duration);
-        if (!isnan(duration) && isfinite(duration) && duration > 0.0) {
-            target = MIN(target, MAX(0.0, duration - 1.0));
+        if (!isnan(duration) && isfinite(duration) && duration > 1.0) {
+            target = MIN(target, duration - 1.0);
         }
     }
-    [player seekToTime:CMTimeMakeWithSeconds(target, NSEC_PER_SEC) toleranceBefore:kCMTimeZero toleranceAfter:kCMTimeZero];
+    target = MAX(0.0, target);
+    CMTime seek_time = CMTimeMakeWithSeconds(target, NSEC_PER_SEC);
+    [player seekToTime:seek_time toleranceBefore:CMTimeMakeWithSeconds(0.5, NSEC_PER_SEC) toleranceAfter:CMTimeMakeWithSeconds(0.5, NSEC_PER_SEC) completionHandler:^(BOOL finished) {
+        if (finished && player.rate == 0.0 && player.timeControlStatus != AVPlayerTimeControlStatusPaused) {
+            [player play];
+        }
+    }];
 }
 
 @end
@@ -220,7 +279,7 @@ std::string choose_quality(const std::unordered_map<std::string, std::string>& q
 }
 
 -(AVPlayerViewController*)getPlayer {
-    return _player_view_controller;
+    return _player_view_controller.av_player_controller;
 }
 
 +(instancetype)sharedInstance {
@@ -245,12 +304,13 @@ std::string choose_quality(const std::unordered_map<std::string, std::string>& q
 -(void)playerViewController:(AVPlayerViewController *)player_view_controller restoreUserInterfaceForPictureInPictureStopWithCompletionHandler:(void (^)(BOOL restored))completion_handler {
     /* cancelled by PlayerController */
     _just_restored_pip = true;
-    if (!player_view_controller.player) {
+    PlayerViewController* overlay_controller = _player_view_controller;
+    if (!overlay_controller || !overlay_controller.player) {
         completion_handler(YES);
         return;
     }
-    [self showViewController:player_view_controller];
-//    completion_handler(YES);
+    [self showViewController:overlay_controller];
+    completion_handler(YES);
 }
 
 @end
