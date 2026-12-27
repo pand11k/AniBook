@@ -23,6 +23,7 @@
 #import "NamedSectionView.h"
 #import "ReleaseRelatedTableViewController.h"
 #import "ReleasesViewController.h"
+#import "AniUIShared.h"
 
 @class ReleaseRatingView;
 @class ReleaseVideoBlocksView;
@@ -171,6 +172,7 @@
 @property(nonatomic, retain) UIButton* share_button;
 
 @property(nonatomic, retain) UIView* body_container;
+@property(nonatomic, retain) UIView* body_surface_view;
 @property(nonatomic, retain) UIStackView* body_stack_view;
 @property(nonatomic, retain) UIStackView* title_row_stack_view;
 @property(nonatomic, retain) UIStackView* title_text_stack_view;
@@ -345,14 +347,19 @@
 }
 -(void)setup {
     self.clipsToBounds = YES;
-    self.layer.cornerRadius = 8.0;
+    self.layer.cornerRadius = 14.0;
+    self.layer.borderWidth = 1;
+    self.layer.borderColor = [[AppColorProvider secondaryColor] colorWithAlphaComponent:0.14].CGColor;
     
     _image_view = [LoadableImageView new];
     _image_view.contentMode = UIViewContentModeScaleAspectFit;
     
     _title_label = [UILabel new];
-    _title_label.font = [UIFont systemFontOfSize:36];
+    _title_label.font = [UIFont systemFontOfSize:16 weight:UIFontWeightSemibold];
     _title_label.textAlignment = NSTextAlignmentCenter;
+    _title_label.numberOfLines = 1;
+    _title_label.layer.cornerRadius = 12;
+    _title_label.clipsToBounds = YES;
     
     [self addSubview:_image_view];
     [_image_view addSubview:_title_label];
@@ -375,9 +382,9 @@
     [_title_label sizeToFit];
 }
 -(void)setupLayout {
-    self.backgroundColor = [AppColorProvider foregroundColor1];
-    _title_label.textColor = [AppColorProvider textColor];
-    _title_label.backgroundColor = [[AppColorProvider backgroundColor] colorWithAlphaComponent:0.6];
+    self.backgroundColor = [AppColorProvider backgroundColor];
+    _title_label.textColor = AniCoralColor();
+    _title_label.backgroundColor = AniPillColor();
 }
 
 -(void)setTitle:(NSString*)title {
@@ -582,7 +589,9 @@
 }
 
 -(void)setupLayout {
-    self.backgroundColor = [AppColorProvider backgroundColor];
+    self.backgroundColor = [UIColor clearColor];
+    _videos_collection_view.backgroundColor = [UIColor clearColor];
+    _videos_collection_view.showsHorizontalScrollIndicator = NO;
 }
 
 -(void)setRelease:(anixart::Release::Ptr)release {
@@ -651,7 +660,9 @@
 }
 -(void)setup {
     self.clipsToBounds = YES;
-    self.layer.cornerRadius = 8;
+    self.layer.cornerRadius = 14;
+    self.layer.borderWidth = 1;
+    self.layer.borderColor = [[AppColorProvider secondaryColor] colorWithAlphaComponent:0.14].CGColor;
     _image_view = [LoadableImageView new];
     _image_view.contentMode = UIViewContentModeScaleAspectFit;
     
@@ -709,7 +720,9 @@
     ]];
 }
 -(void)setupLayout {
-    self.backgroundColor = [AppColorProvider backgroundColor];
+    self.backgroundColor = [UIColor clearColor];
+    _previews_collection_view.backgroundColor = [UIColor clearColor];
+    _previews_collection_view.showsHorizontalScrollIndicator = NO;
 }
 
 -(void)setRelease:(anixart::Release::Ptr)release {
@@ -859,16 +872,20 @@
     UIImageSymbolConfiguration* symbol_config = [UIImageSymbolConfiguration configurationWithPointSize:18 weight:UIImageSymbolWeightSemibold];
     _back_button = [UIButton buttonWithType:UIButtonTypeCustom];
     [_back_button setImage:[UIImage systemImageNamed:@"chevron.left" withConfiguration:symbol_config] forState:UIControlStateNormal];
-    _back_button.tintColor = [UIColor whiteColor];
-    _back_button.backgroundColor = [[UIColor blackColor] colorWithAlphaComponent:0.45];
+    _back_button.tintColor = [AppColorProvider textColor];
+    _back_button.backgroundColor = [AniCardColor() colorWithAlphaComponent:0.88];
     _back_button.layer.cornerRadius = 20;
+    _back_button.layer.borderWidth = 1;
+    _back_button.layer.borderColor = [[AppColorProvider secondaryColor] colorWithAlphaComponent:0.16].CGColor;
     [_back_button addTarget:self action:@selector(onBackButtonPressed:) forControlEvents:UIControlEventTouchUpInside];
 
     _share_button = [UIButton buttonWithType:UIButtonTypeCustom];
     [_share_button setImage:[UIImage systemImageNamed:@"square.and.arrow.up" withConfiguration:symbol_config] forState:UIControlStateNormal];
-    _share_button.tintColor = [UIColor whiteColor];
-    _share_button.backgroundColor = [[UIColor blackColor] colorWithAlphaComponent:0.45];
+    _share_button.tintColor = [AppColorProvider textColor];
+    _share_button.backgroundColor = [AniCardColor() colorWithAlphaComponent:0.88];
     _share_button.layer.cornerRadius = 20;
+    _share_button.layer.borderWidth = 1;
+    _share_button.layer.borderColor = [[AppColorProvider secondaryColor] colorWithAlphaComponent:0.16].CGColor;
     [_share_button addTarget:self action:@selector(onShareButtonPressed:) forControlEvents:UIControlEventTouchUpInside];
 
     [self.view addSubview:_scroll_view];
@@ -940,6 +957,13 @@
     [_hero_container addSubview:_release_image_view];
 
     _body_container = [UIView new];
+    _body_surface_view = [UIView new];
+    _body_surface_view.backgroundColor = AniCardColor();
+    _body_surface_view.layer.cornerRadius = 26;
+    _body_surface_view.layer.borderWidth = 1;
+    _body_surface_view.clipsToBounds = YES;
+    [_body_container addSubview:_body_surface_view];
+
     _body_stack_view = [UIStackView new];
     _body_stack_view.axis = UILayoutConstraintAxisVertical;
     _body_stack_view.alignment = UIStackViewAlignmentFill;
@@ -1199,6 +1223,7 @@
     _hero_blur_view.translatesAutoresizingMaskIntoConstraints = NO;
     _release_image_view.translatesAutoresizingMaskIntoConstraints = NO;
     _body_container.translatesAutoresizingMaskIntoConstraints = NO;
+    _body_surface_view.translatesAutoresizingMaskIntoConstraints = NO;
     _body_stack_view.translatesAutoresizingMaskIntoConstraints = NO;
     _title_label.translatesAutoresizingMaskIntoConstraints = NO;
     _orig_title_label.translatesAutoresizingMaskIntoConstraints = NO;
@@ -1243,9 +1268,14 @@
         [_release_image_view.bottomAnchor constraintEqualToAnchor:_hero_container.bottomAnchor constant:-26],
 
         [_body_stack_view.topAnchor constraintEqualToAnchor:_body_container.topAnchor constant:18],
-        [_body_stack_view.leadingAnchor constraintEqualToAnchor:_body_container.leadingAnchor constant:16],
-        [_body_stack_view.trailingAnchor constraintEqualToAnchor:_body_container.trailingAnchor constant:-16],
-        [_body_stack_view.bottomAnchor constraintEqualToAnchor:_body_container.bottomAnchor constant:-4],
+        [_body_stack_view.leadingAnchor constraintEqualToAnchor:_body_container.leadingAnchor constant:28],
+        [_body_stack_view.trailingAnchor constraintEqualToAnchor:_body_container.trailingAnchor constant:-28],
+        [_body_stack_view.bottomAnchor constraintEqualToAnchor:_body_container.bottomAnchor constant:-18],
+
+        [_body_surface_view.topAnchor constraintEqualToAnchor:_body_container.topAnchor],
+        [_body_surface_view.leadingAnchor constraintEqualToAnchor:_body_container.leadingAnchor constant:12],
+        [_body_surface_view.trailingAnchor constraintEqualToAnchor:_body_container.trailingAnchor constant:-12],
+        [_body_surface_view.bottomAnchor constraintEqualToAnchor:_body_container.bottomAnchor],
 
         [_actions_stack_view.heightAnchor constraintEqualToConstant:46],
         [_play_button.heightAnchor constraintEqualToConstant:52],
@@ -1261,19 +1291,7 @@
 
 -(void)updateHeroGradient {
     if (!_hero_gradient) return;
-    if (self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark) {
-        _hero_gradient.colors = @[
-            (id)[[UIColor colorWithRed:0x0c/255.0 green:0x0c/255.0 blue:0x0c/255.0 alpha:0.55] CGColor],
-            (id)[[UIColor colorWithRed:0x0c/255.0 green:0x0c/255.0 blue:0x0c/255.0 alpha:0.15] CGColor],
-            (id)[[UIColor colorWithRed:0x12/255.0 green:0x12/255.0 blue:0x12/255.0 alpha:1.0] CGColor]
-        ];
-    } else {
-        _hero_gradient.colors = @[
-            (id)[[UIColor colorWithRed:0x0c/255.0 green:0x0c/255.0 blue:0x0c/255.0 alpha:0.45] CGColor],
-            (id)[[UIColor colorWithRed:0x0c/255.0 green:0x0c/255.0 blue:0x0c/255.0 alpha:0.10] CGColor],
-            (id)[[UIColor colorWithRed:0xf2/255.0 green:0xf2/255.0 blue:0xf5/255.0 alpha:1.0] CGColor]
-        ];
-    }
+    AniApplyHeaderGradient(_hero_gradient, self.traitCollection);
 }
 
 -(void)applyTheme {
@@ -1284,28 +1302,40 @@
     _title_label.textColor = text_color;
     _orig_title_label.textColor = secondary_color;
     _note_label.textColor = secondary_color;
+    _back_button.tintColor = text_color;
+    _share_button.tintColor = text_color;
+    _body_surface_view.backgroundColor = AniCardColor();
+    _body_surface_view.layer.borderColor = [[secondary_color colorWithAlphaComponent:0.14] resolvedColorWithTraitCollection:self.traitCollection].CGColor;
 
     _age_rating_badge.layer.borderColor = border_color.CGColor;
+    _age_rating_badge.backgroundColor = [[AppColorProvider primaryColor] colorWithAlphaComponent:0.12];
     [_age_rating_badge setTitleColor:secondary_color forState:UIControlStateNormal];
 
-    _add_list_button.layer.borderColor = border_color.CGColor;
-    _add_list_button.tintColor = text_color;
+    _add_list_button.layer.borderColor = [UIColor clearColor].CGColor;
+    _add_list_button.backgroundColor = [AppColorProvider foregroundColor2];
+    _add_list_button.tintColor = [AppColorProvider primaryColor];
     [_add_list_button setTitleColor:text_color forState:UIControlStateNormal];
 
-    _comments_button.layer.borderColor = border_color.CGColor;
-    _comments_button.tintColor = text_color;
+    _bookmark_button.layer.borderColor = [UIColor clearColor].CGColor;
+    _bookmark_button.backgroundColor = [AppColorProvider foregroundColor2];
+    _comments_button.layer.borderColor = [UIColor clearColor].CGColor;
+    _comments_button.backgroundColor = [AppColorProvider foregroundColor2];
+    _comments_button.tintColor = [AppColorProvider primaryColor];
     [_comments_button setTitleColor:text_color forState:UIControlStateNormal];
 
     _more_button.tintColor = text_color;
+    _more_button.backgroundColor = [AppColorProvider foregroundColor2];
     if (_release) {
         [self updateBookmarkButton];
     }
 
-    BOOL dark = self.traitCollection.userInterfaceStyle != UIUserInterfaceStyleLight;
-    _play_button.backgroundColor = dark ? [UIColor whiteColor] : [UIColor colorWithRed:0x1f/255.0 green:0x1f/255.0 blue:0x21/255.0 alpha:1.0];
-    UIColor* play_color = dark ? [UIColor blackColor] : [UIColor whiteColor];
-    [_play_button setTitleColor:play_color forState:UIControlStateNormal];
-    _play_button.tintColor = play_color;
+    _play_button.backgroundColor = AniCoralColor();
+    [_play_button setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
+    _play_button.tintColor = [UIColor whiteColor];
+    _prod_info_view.image_view.tintColor = [AppColorProvider primaryColor];
+    _ep_info_view.image_view.tintColor = [AppColorProvider primaryColor];
+    _status_info_view.image_view.tintColor = [AppColorProvider primaryColor];
+    _author_info_view.image_view.tintColor = [AppColorProvider primaryColor];
 }
 
 -(void)setupLayout {

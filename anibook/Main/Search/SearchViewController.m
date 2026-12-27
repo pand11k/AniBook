@@ -80,11 +80,11 @@
     field.backgroundColor = [AppColorProvider foregroundColor1];
     field.textColor = [AppColorProvider textColor];
     field.tintColor = [AppColorProvider primaryColor];
-    field.layer.cornerRadius = 16;
+    field.layer.cornerRadius = 17;
     field.layer.borderWidth = 1;
-    field.layer.borderColor = [[AppColorProvider secondaryColor] colorWithAlphaComponent:0.14].CGColor;
+    field.layer.borderColor = [[[AppColorProvider primaryColor] colorWithAlphaComponent:0.22] resolvedColorWithTraitCollection:self.traitCollection].CGColor;
     field.layer.masksToBounds = YES;
-    field.font = [UIFont systemFontOfSize:15 weight:UIFontWeightRegular];
+    field.font = [UIFont systemFontOfSize:15 weight:UIFontWeightMedium];
     UIImageView* search_icon = (UIImageView*)field.leftView;
     search_icon.tintColor = [AppColorProvider textSecondaryColor];
     NSAttributedString* placeholder = [[NSAttributedString alloc] initWithString:(_search_bar.placeholder ?: @"") attributes:@{

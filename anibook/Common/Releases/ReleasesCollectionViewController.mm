@@ -19,6 +19,7 @@
 @property(nonatomic, retain) UIView* card_view;
 @property(nonatomic, retain) LoadableImageView* image_view;
 @property(nonatomic, retain) UILabel* title_label;
+@property(nonatomic, retain) UIView* meta_pill_view;
 @property(nonatomic, retain) UILabel* episode_count_label;
 @property(nonatomic, retain) UILabel* list_status_label;
 @property(nonatomic, copy) NSString* episode_text;
@@ -66,9 +67,16 @@
     _title_label.lineBreakMode = NSLineBreakByTruncatingTail;
     _title_label.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
 
+    _meta_pill_view = [UIView new];
+    _meta_pill_view.layer.cornerRadius = 11;
+    _meta_pill_view.clipsToBounds = YES;
+
     _episode_count_label = [UILabel new];
     _episode_count_label.numberOfLines = 1;
-    _episode_count_label.font = [UIFont systemFontOfSize:11 weight:UIFontWeightMedium];
+    _episode_count_label.font = [UIFont systemFontOfSize:10 weight:UIFontWeightSemibold];
+    _episode_count_label.textAlignment = NSTextAlignmentCenter;
+    _episode_count_label.adjustsFontSizeToFitWidth = YES;
+    _episode_count_label.minimumScaleFactor = 0.82;
     
     _list_status_label = [UILabel new];
     _list_status_label.textAlignment = NSTextAlignmentCenter;
@@ -81,12 +89,14 @@
     [self.contentView addSubview:_card_view];
     [_card_view addSubview:_image_view];
     [_card_view addSubview:_title_label];
-    [_card_view addSubview:_episode_count_label];
+    [_card_view addSubview:_meta_pill_view];
+    [_meta_pill_view addSubview:_episode_count_label];
     [_card_view addSubview:_list_status_label];
     
     _card_view.translatesAutoresizingMaskIntoConstraints = NO;
     _image_view.translatesAutoresizingMaskIntoConstraints = NO;
     _title_label.translatesAutoresizingMaskIntoConstraints = NO;
+    _meta_pill_view.translatesAutoresizingMaskIntoConstraints = NO;
     _episode_count_label.translatesAutoresizingMaskIntoConstraints = NO;
     _list_status_label.translatesAutoresizingMaskIntoConstraints = NO;
     [NSLayoutConstraint activateConstraints:@[
@@ -108,18 +118,23 @@
         [_title_label.leadingAnchor constraintEqualToAnchor:_card_view.leadingAnchor constant:9],
         [_title_label.trailingAnchor constraintEqualToAnchor:_card_view.trailingAnchor constant:-9],
         
-        [_episode_count_label.topAnchor constraintEqualToAnchor:_title_label.bottomAnchor constant:2],
-        [_episode_count_label.leadingAnchor constraintEqualToAnchor:_title_label.leadingAnchor],
-        [_episode_count_label.trailingAnchor constraintEqualToAnchor:_title_label.trailingAnchor],
-        [_episode_count_label.bottomAnchor constraintEqualToAnchor:_card_view.bottomAnchor constant:-8]
+        [_meta_pill_view.topAnchor constraintEqualToAnchor:_title_label.bottomAnchor constant:5],
+        [_meta_pill_view.leadingAnchor constraintEqualToAnchor:_title_label.leadingAnchor],
+        [_meta_pill_view.trailingAnchor constraintLessThanOrEqualToAnchor:_title_label.trailingAnchor],
+        [_meta_pill_view.heightAnchor constraintEqualToConstant:22],
+        [_meta_pill_view.bottomAnchor constraintEqualToAnchor:_card_view.bottomAnchor constant:-7],
+        [_episode_count_label.leadingAnchor constraintEqualToAnchor:_meta_pill_view.leadingAnchor constant:8],
+        [_episode_count_label.trailingAnchor constraintEqualToAnchor:_meta_pill_view.trailingAnchor constant:-8],
+        [_episode_count_label.centerYAnchor constraintEqualToAnchor:_meta_pill_view.centerYAnchor]
     ]];
 }
 -(void)setupLayout {
     _card_view.backgroundColor = [AppColorProvider foregroundColor1];
     _card_view.layer.borderColor = [[AppColorProvider secondaryColor] colorWithAlphaComponent:0.14].CGColor;
     _image_view.backgroundColor = [AppColorProvider backgroundColor];
+    _meta_pill_view.backgroundColor = [AppColorProvider foregroundColor2];
     _title_label.textColor = [AppColorProvider textColor];
-    _episode_count_label.textColor = [AppColorProvider textSecondaryColor];
+    _episode_count_label.textColor = [AppColorProvider primaryColor];
 }
 -(void)setImageUrl:(NSURL*)image_url {
     [_image_view tryLoadImageWithURL:image_url];
@@ -335,7 +350,7 @@
     CGFloat width_inset = collection_view_layout.sectionInset.left + collection_view_layout.sectionInset.right;
     CGFloat item_insets = collection_view_layout.minimumInteritemSpacing * (_axis_item_count - 1);
     CGFloat item_width = floor((collection_view.bounds.size.width - width_inset - item_insets) / _axis_item_count);
-    return CGSizeMake(item_width, ceil((item_width) * 1.42) + 66);
+    return CGSizeMake(item_width, ceil((item_width) * 1.42) + 72);
 }
 
 -(UIContextMenuConfiguration *)collectionView:(UICollectionView *)collection_view contextMenuConfigurationForItemAtIndexPath:(NSIndexPath *)index_path point:(CGPoint)point {

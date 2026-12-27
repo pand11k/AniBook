@@ -62,14 +62,14 @@ jobs:
           APP_PATH="${{ steps.locate_app.outputs.app_path }}"
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/
-          zip -r "anibook beta 0.4.3.ipa" Payload
+          zip -r "anibook beta 0.4.4.ipa" Payload
           rm -rf Payload
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: anibook beta 0.4.3
-          path: "anibook beta 0.4.3.ipa"
+          name: anibook beta 0.4.4
+          path: "anibook beta 0.4.4.ipa"
           retention-days: 7
 
   release:
@@ -81,7 +81,7 @@ jobs:
       - name: Download IPA artifact
         uses: actions/download-artifact@v4
         with:
-          name: anibook beta 0.4.3
+          name: anibook beta 0.4.4
           path: artifacts
 
       - name: Remove old release assets
@@ -98,13 +98,14 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: anibook beta 0.4.3
+          name: anibook beta 0.4.4
           body: |
-            AniBook beta 0.4.3
+            AniBook beta 0.4.4
 
             Что нового:
-            - Обновлены карточки аниме, результаты и экран поиска
-            - Переработана история поиска и исправлено отображение пунктов настроек
+            - Переработана страница аниме в стиле главного экрана
+            - Обновлены видео, скриншоты, связанные релизы и комментарии
+            - Поиск и его результаты оформлены в стиле AniBook
             - Bundle ID: com.pand11k.anibook
-          files: "artifacts/anibook beta 0.4.3.ipa"
+          files: "artifacts/anibook beta 0.4.4.ipa"
           make_latest: true

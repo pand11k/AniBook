@@ -13,6 +13,7 @@
 #import "StarsVoteView.h"
 
 @interface ReleaseRelatedTableViewCell ()
+@property(nonatomic, retain) UIView* card_view;
 @property(nonatomic, retain) LoadableImageView* image_view;
 @property(nonatomic, retain) UILabel* title_label;
 @property(nonatomic, retain) UILabel* year_label;
@@ -42,28 +43,48 @@
 }
 
 -(void)setup {
+    self.backgroundColor = [UIColor clearColor];
+    self.contentView.backgroundColor = [UIColor clearColor];
+    self.selectionStyle = UITableViewCellSelectionStyleNone;
+
+    _card_view = [UIView new];
+    _card_view.backgroundColor = [AppColorProvider foregroundColor1];
+    _card_view.layer.cornerRadius = 18;
+    _card_view.layer.borderWidth = 1;
+    _card_view.layer.borderColor = [[AppColorProvider secondaryColor] colorWithAlphaComponent:0.14].CGColor;
+    _card_view.clipsToBounds = YES;
+
     _image_view = [LoadableImageView new];
     _image_view.clipsToBounds = YES;
-    _image_view.layer.cornerRadius = 7;
+    _image_view.layer.cornerRadius = 12;
+    _image_view.contentMode = UIViewContentModeScaleAspectFill;
     
     _title_label = [UILabel new];
     _title_label.numberOfLines = 2;
+    _title_label.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
+    _title_label.lineBreakMode = NSLineBreakByTruncatingTail;
     
     _year_label = [UILabel new];
+    _year_label.font = [UIFont systemFontOfSize:12 weight:UIFontWeightMedium];
     
     _star_image_view = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"star.fill"]];
+    _star_image_view.contentMode = UIViewContentModeScaleAspectFit;
     
     _rating_label = [UILabel new];
+    _rating_label.font = [UIFont systemFontOfSize:12 weight:UIFontWeightSemibold];
     
     _category_label = [UILabel new];
+    _category_label.font = [UIFont systemFontOfSize:12 weight:UIFontWeightMedium];
     
-    [self addSubview:_image_view];
-    [self addSubview:_title_label];
-    [self addSubview:_year_label];
-    [self addSubview:_rating_label];
-    [self addSubview:_star_image_view];
-    [self addSubview:_category_label];
+    [self.contentView addSubview:_card_view];
+    [_card_view addSubview:_image_view];
+    [_card_view addSubview:_title_label];
+    [_card_view addSubview:_year_label];
+    [_card_view addSubview:_rating_label];
+    [_card_view addSubview:_star_image_view];
+    [_card_view addSubview:_category_label];
     
+    _card_view.translatesAutoresizingMaskIntoConstraints = NO;
     _image_view.translatesAutoresizingMaskIntoConstraints = NO;
     _title_label.translatesAutoresizingMaskIntoConstraints = NO;
     _year_label.translatesAutoresizingMaskIntoConstraints = NO;
@@ -71,38 +92,44 @@
     _star_image_view.translatesAutoresizingMaskIntoConstraints = NO;
     _category_label.translatesAutoresizingMaskIntoConstraints = NO;
     [NSLayoutConstraint activateConstraints:@[
-        [_image_view.topAnchor constraintEqualToAnchor:self.layoutMarginsGuide.topAnchor],
-        [_image_view.leadingAnchor constraintEqualToAnchor:self.layoutMarginsGuide.leadingAnchor],
-        [_image_view.heightAnchor constraintEqualToAnchor:self.layoutMarginsGuide.heightAnchor],
-        [_image_view.widthAnchor constraintEqualToAnchor:self.layoutMarginsGuide.heightAnchor multiplier:(10. / 16)],
+        [_card_view.topAnchor constraintEqualToAnchor:self.contentView.topAnchor constant:4],
+        [_card_view.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:12],
+        [_card_view.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-12],
+        [_card_view.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor constant:-4],
+
+        [_image_view.topAnchor constraintEqualToAnchor:_card_view.topAnchor constant:7],
+        [_image_view.leadingAnchor constraintEqualToAnchor:_card_view.leadingAnchor constant:8],
+        [_image_view.bottomAnchor constraintEqualToAnchor:_card_view.bottomAnchor constant:-7],
+        [_image_view.widthAnchor constraintEqualToAnchor:_image_view.heightAnchor multiplier:(10. / 16)],
         
-        [_title_label.topAnchor constraintEqualToAnchor:self.layoutMarginsGuide.topAnchor],
-        [_title_label.leadingAnchor constraintEqualToAnchor:_image_view.trailingAnchor constant:10],
-        [_title_label.trailingAnchor constraintEqualToAnchor:self.layoutMarginsGuide.trailingAnchor],
+        [_title_label.topAnchor constraintEqualToAnchor:_card_view.topAnchor constant:10],
+        [_title_label.leadingAnchor constraintEqualToAnchor:_image_view.trailingAnchor constant:12],
+        [_title_label.trailingAnchor constraintEqualToAnchor:_card_view.trailingAnchor constant:-12],
         
-        [_year_label.topAnchor constraintEqualToAnchor:_title_label.bottomAnchor constant:8],
+        [_year_label.topAnchor constraintEqualToAnchor:_title_label.bottomAnchor constant:7],
         [_year_label.leadingAnchor constraintEqualToAnchor:_title_label.leadingAnchor],
         
         [_rating_label.topAnchor constraintEqualToAnchor:_year_label.topAnchor],
         [_rating_label.leadingAnchor constraintGreaterThanOrEqualToAnchor:_year_label.trailingAnchor constant:8],
         [_rating_label.bottomAnchor constraintGreaterThanOrEqualToAnchor:_title_label.bottomAnchor],
         
-        [_star_image_view.topAnchor constraintEqualToAnchor:_rating_label.topAnchor],
+        [_star_image_view.centerYAnchor constraintEqualToAnchor:_rating_label.centerYAnchor],
         [_star_image_view.leadingAnchor constraintGreaterThanOrEqualToAnchor:_rating_label.trailingAnchor constant:8],
-        [_star_image_view.bottomAnchor constraintGreaterThanOrEqualToAnchor:_title_label.bottomAnchor],
+        [_star_image_view.widthAnchor constraintEqualToConstant:13],
+        [_star_image_view.heightAnchor constraintEqualToConstant:13],
 
         [_category_label.topAnchor constraintEqualToAnchor:_rating_label.topAnchor],
         [_category_label.leadingAnchor constraintEqualToAnchor:_star_image_view.trailingAnchor constant:8],
-        [_category_label.trailingAnchor constraintEqualToAnchor:self.layoutMarginsGuide.trailingAnchor]
+        [_category_label.trailingAnchor constraintLessThanOrEqualToAnchor:_card_view.trailingAnchor constant:-12]
     ]];
 }
 
 -(void)setupLayout {
-    _image_view.backgroundColor = [AppColorProvider foregroundColor1];
+    _image_view.backgroundColor = [AppColorProvider backgroundColor];
     _title_label.textColor = [AppColorProvider textColor];
     _year_label.textColor = [AppColorProvider textSecondaryColor];
-    _rating_label.textColor = [AppColorProvider textSecondaryColor];
-    _star_image_view.tintColor = [AppColorProvider textSecondaryColor];
+    _rating_label.textColor = [AppColorProvider primaryColor];
+    _star_image_view.tintColor = [AppColorProvider idleColor];
     _category_label.textColor = [AppColorProvider textSecondaryColor];
 }
 
@@ -130,7 +157,7 @@
 }
 
 -(CGFloat)tableView:(UITableView*)table_view heightForRowAtIndexPath:(NSIndexPath*)index_path {
-    return 100;
+    return 108;
 }
 
 -(UITableViewCell*)tableView:(UITableView*)table_view cellForRowAtIndexPath:(NSIndexPath*)index_path withRelease:(anixart::Release::Ptr)release {

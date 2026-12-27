@@ -16,6 +16,7 @@
 @property(nonatomic, retain) LoadableImageView* image_view;
 @property(nonatomic, retain) UILabel* title_label;
 @property(nonatomic, retain) UILabel* description_label;
+@property(nonatomic, retain) UIView* meta_pill_view;
 @property(nonatomic, retain) UILabel* meta_label;
 @property(nonatomic, copy) NSString* ep_count_text;
 @property(nonatomic) double rating_value;
@@ -65,22 +66,31 @@ static const CGFloat POSTER_HEIGHT = 141;
 
     _meta_label = [UILabel new];
     _meta_label.numberOfLines = 1;
-    _meta_label.font = [UIFont systemFontOfSize:12 weight:UIFontWeightMedium];
+    _meta_label.font = [UIFont systemFontOfSize:11 weight:UIFontWeightSemibold];
+    _meta_label.adjustsFontSizeToFitWidth = YES;
+    _meta_label.minimumScaleFactor = 0.82;
+    _meta_label.lineBreakMode = NSLineBreakByTruncatingTail;
+    _meta_pill_view = [UIView new];
+    _meta_pill_view.backgroundColor = [AppColorProvider foregroundColor2];
+    _meta_pill_view.layer.cornerRadius = 11;
+    _meta_pill_view.clipsToBounds = YES;
 
     _description_label = [UILabel new];
-    _description_label.numberOfLines = 3;
+    _description_label.numberOfLines = 2;
     _description_label.font = [UIFont systemFontOfSize:12 weight:UIFontWeightRegular];
     _description_label.lineBreakMode = NSLineBreakByTruncatingTail;
 
     [self.contentView addSubview:_card_view];
     [_card_view addSubview:_image_view];
     [_card_view addSubview:_title_label];
-    [_card_view addSubview:_meta_label];
+    [_card_view addSubview:_meta_pill_view];
+    [_meta_pill_view addSubview:_meta_label];
     [_card_view addSubview:_description_label];
 
     _card_view.translatesAutoresizingMaskIntoConstraints = NO;
     _image_view.translatesAutoresizingMaskIntoConstraints = NO;
     _title_label.translatesAutoresizingMaskIntoConstraints = NO;
+    _meta_pill_view.translatesAutoresizingMaskIntoConstraints = NO;
     _meta_label.translatesAutoresizingMaskIntoConstraints = NO;
     _description_label.translatesAutoresizingMaskIntoConstraints = NO;
     [NSLayoutConstraint activateConstraints:@[
@@ -98,11 +108,15 @@ static const CGFloat POSTER_HEIGHT = 141;
         [_title_label.leadingAnchor constraintEqualToAnchor:_image_view.trailingAnchor constant:12],
         [_title_label.trailingAnchor constraintEqualToAnchor:_card_view.trailingAnchor constant:-10],
 
-        [_meta_label.topAnchor constraintEqualToAnchor:_title_label.bottomAnchor constant:4],
-        [_meta_label.leadingAnchor constraintEqualToAnchor:_title_label.leadingAnchor],
-        [_meta_label.trailingAnchor constraintLessThanOrEqualToAnchor:_title_label.trailingAnchor],
+        [_meta_pill_view.topAnchor constraintEqualToAnchor:_title_label.bottomAnchor constant:5],
+        [_meta_pill_view.leadingAnchor constraintEqualToAnchor:_title_label.leadingAnchor],
+        [_meta_pill_view.trailingAnchor constraintLessThanOrEqualToAnchor:_title_label.trailingAnchor],
+        [_meta_pill_view.heightAnchor constraintEqualToConstant:23],
+        [_meta_label.leadingAnchor constraintEqualToAnchor:_meta_pill_view.leadingAnchor constant:9],
+        [_meta_label.trailingAnchor constraintEqualToAnchor:_meta_pill_view.trailingAnchor constant:-9],
+        [_meta_label.centerYAnchor constraintEqualToAnchor:_meta_pill_view.centerYAnchor],
 
-        [_description_label.topAnchor constraintEqualToAnchor:_meta_label.bottomAnchor constant:7],
+        [_description_label.topAnchor constraintEqualToAnchor:_meta_pill_view.bottomAnchor constant:7],
         [_description_label.leadingAnchor constraintEqualToAnchor:_title_label.leadingAnchor],
         [_description_label.trailingAnchor constraintEqualToAnchor:_title_label.trailingAnchor],
         [_description_label.bottomAnchor constraintLessThanOrEqualToAnchor:_card_view.bottomAnchor constant:-9],
@@ -114,7 +128,7 @@ static const CGFloat POSTER_HEIGHT = 141;
     _card_view.layer.borderColor = [[AppColorProvider secondaryColor] colorWithAlphaComponent:0.14].CGColor;
     _image_view.backgroundColor = [AppColorProvider backgroundColor];
     _title_label.textColor = [AppColorProvider textColor];
-    _meta_label.textColor = [AppColorProvider textSecondaryColor];
+    _meta_label.textColor = [AppColorProvider primaryColor];
     _description_label.textColor = [AppColorProvider textShyColor];
 
     UIView* selected_background = [UIView new];
@@ -125,14 +139,14 @@ static const CGFloat POSTER_HEIGHT = 141;
 
 -(void)updateMetaLabel {
     NSMutableAttributedString* text = [[NSMutableAttributedString alloc] initWithString:(_ep_count_text ?: @"") attributes:@{
-        NSForegroundColorAttributeName: [AppColorProvider textSecondaryColor],
-            NSFontAttributeName: [UIFont systemFontOfSize:12 weight:UIFontWeightMedium]
+        NSForegroundColorAttributeName: [AppColorProvider primaryColor],
+            NSFontAttributeName: [UIFont systemFontOfSize:11 weight:UIFontWeightSemibold]
     }];
     if (_rating_value > 0) {
         NSString* rating_text = [NSString stringWithFormat:@"  \u2022  %.1f \u2605", round(_rating_value * 10) / 10];
         [text appendAttributedString:[[NSAttributedString alloc] initWithString:rating_text attributes:@{
             NSForegroundColorAttributeName: [AppColorProvider idleColor],
-            NSFontAttributeName: [UIFont systemFontOfSize:12 weight:UIFontWeightSemibold]
+            NSFontAttributeName: [UIFont systemFontOfSize:11 weight:UIFontWeightSemibold]
         }]];
     }
     _meta_label.attributedText = text;

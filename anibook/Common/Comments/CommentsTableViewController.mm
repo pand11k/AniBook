@@ -19,6 +19,7 @@
 #import "AppDataController.h"
 
 @interface CommentsTableViewCell ()
+@property(nonatomic, retain) UIView* surface_view;
 @property(nonatomic, retain) UIView* content_view;
 @property(nonatomic, retain) UIButton* avatar_button;
 @property(nonatomic, retain) LoadableImageView* avatar_image_view;
@@ -73,8 +74,20 @@
 }
 
 -(void)setup {
+    self.backgroundColor = [UIColor clearColor];
+    self.contentView.backgroundColor = [UIColor clearColor];
+    self.selectionStyle = UITableViewCellSelectionStyleNone;
+
+    _surface_view = [UIView new];
+    _surface_view.backgroundColor = [AppColorProvider foregroundColor1];
+    _surface_view.layer.cornerRadius = 18;
+    _surface_view.layer.borderWidth = 1;
+    _surface_view.layer.borderColor = [[AppColorProvider secondaryColor] colorWithAlphaComponent:0.12].CGColor;
+    _surface_view.clipsToBounds = YES;
+
     _content_view = [UIView new];
-    _content_view.layoutMargins = _normal_edge_insets = UIEdgeInsetsMake(11, 20, 11, 20);
+    _content_view.backgroundColor = [UIColor clearColor];
+    _content_view.layoutMargins = _normal_edge_insets = UIEdgeInsetsMake(12, 20, 12, 20);
     
     _avatar_button = [UIButton new];
     [_avatar_button addTarget:self action:@selector(onAvatarPressed:) forControlEvents:UIControlEventTouchUpInside];
@@ -92,7 +105,9 @@
     _edited_image_view.hidden = YES;
     
     _content_container_view = [UIView new];
-    _content_container_view.layoutMargins = UIEdgeInsetsMake(4, 0, 4, 0);
+    _content_container_view.layoutMargins = UIEdgeInsetsMake(9, 12, 9, 12);
+    _content_container_view.backgroundColor = [AppColorProvider foregroundColor2];
+    _content_container_view.layer.cornerRadius = 13;
     _content_container_view.clipsToBounds = YES;
     
     _content_label = [UILabel new];
@@ -126,6 +141,7 @@
     [_spoiler_show_button setTitle:NSLocalizedString(@"app.comments.spoiler.show", "") forState:UIControlStateNormal];
     [_spoiler_show_button addTarget:self action:@selector(onSpoilerShowButtonPressed:) forControlEvents:UIControlEventTouchUpInside];
     
+    [self.contentView addSubview:_surface_view];
     [self.contentView addSubview:_content_view];
     [_content_view addSubview:_avatar_button];
     [_avatar_button addSubview:_avatar_image_view];
@@ -143,6 +159,7 @@
     [_content_view addSubview:_vote_count_label];
     
     _content_view.translatesAutoresizingMaskIntoConstraints = NO;
+    _surface_view.translatesAutoresizingMaskIntoConstraints = NO;
     _avatar_button.translatesAutoresizingMaskIntoConstraints = NO;
     _avatar_image_view.translatesAutoresizingMaskIntoConstraints = NO;
     _username_label.translatesAutoresizingMaskIntoConstraints = NO;
@@ -174,6 +191,11 @@
         constr.priority = 999;
     }
     [NSLayoutConstraint activateConstraints:@[
+        [_surface_view.topAnchor constraintEqualToAnchor:self.contentView.topAnchor constant:5],
+        [_surface_view.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:12],
+        [_surface_view.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-12],
+        [_surface_view.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor constant:-5],
+
         [_avatar_button.topAnchor constraintEqualToAnchor:_content_view.layoutMarginsGuide.topAnchor],
         [_avatar_button.leadingAnchor constraintEqualToAnchor:_content_view.layoutMarginsGuide.leadingAnchor],
         [_avatar_button.widthAnchor constraintEqualToConstant:40],
@@ -217,7 +239,7 @@
         
         [_reply_button.topAnchor constraintEqualToAnchor:_content_container_view.bottomAnchor constant:5],
         [_reply_button.leadingAnchor constraintEqualToAnchor:_content_container_view.leadingAnchor],
-        [_reply_button.heightAnchor constraintLessThanOrEqualToConstant:20],
+        [_reply_button.heightAnchor constraintEqualToConstant:30],
         [_reply_button.trailingAnchor constraintLessThanOrEqualToAnchor:_content_view.layoutMarginsGuide.centerXAnchor],
         
         [_upvote_button.topAnchor constraintEqualToAnchor:_reply_button.topAnchor],
@@ -244,14 +266,24 @@
 }
 -(void)setupLayout {
     _avatar_image_view.backgroundColor = [AppColorProvider foregroundColor1];
-    _username_label.textColor = [AppColorProvider textSecondaryColor];
+    _username_label.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
+    _username_label.textColor = [AppColorProvider textColor];
     _origin_label.textColor = [AppColorProvider textShyColor];
     _edited_image_view.tintColor = [AppColorProvider textShyColor];
-    _publish_date_label.textColor = [AppColorProvider textShyColor];
+    _publish_date_label.font = [UIFont systemFontOfSize:12 weight:UIFontWeightRegular];
+    _publish_date_label.textColor = [AppColorProvider textSecondaryColor];
     _origin_name_label.textColor = [AppColorProvider textShyColor];
-    [_reply_button setTitleColor:[AppColorProvider textSecondaryColor] forState:UIControlStateNormal];
+    _content_label.font = [UIFont systemFontOfSize:15 weight:UIFontWeightRegular];
+    [_reply_button setTitleColor:[AppColorProvider primaryColor] forState:UIControlStateNormal];
+    _reply_button.titleLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
+    _reply_button.backgroundColor = [AppColorProvider foregroundColor2];
+    _reply_button.layer.cornerRadius = 12;
+    _reply_button.contentEdgeInsets = UIEdgeInsetsMake(0, 10, 0, 10);
     [_show_replies_button setTitleColor:[AppColorProvider textSecondaryColor] forState:UIControlStateNormal];
     _show_replies_button.tintColor = [AppColorProvider textSecondaryColor];
+    _show_replies_button.backgroundColor = [AppColorProvider foregroundColor2];
+    _show_replies_button.layer.cornerRadius = 12;
+    _show_replies_button.contentEdgeInsets = UIEdgeInsetsMake(0, 10, 0, 10);
     _upvote_button.tintColor = [AppColorProvider primaryColor];
     _vote_count_label.textColor = [AppColorProvider textSecondaryColor];
     _downvote_button.tintColor = [AppColorProvider primaryColor];
@@ -419,6 +451,10 @@
 -(void)setup {
     [_table_view registerClass:CommentsTableViewCell.class forCellReuseIdentifier:[CommentsTableViewCell getIdentifier]];
     _table_view.rowHeight = UITableViewAutomaticDimension;
+    _table_view.estimatedRowHeight = 120;
+    _table_view.separatorStyle = UITableViewCellSeparatorStyleNone;
+    _table_view.backgroundColor = [AppColorProvider backgroundColor];
+    _table_view.contentInset = UIEdgeInsetsMake(6, 0, 14, 0);
     
     _loadable_view = [LoadableView new];
     _loadable_view.delegate = self;

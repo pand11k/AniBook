@@ -586,6 +586,7 @@ UIImage* AniVoiceoverLogo(NSString* name) {
 @property(nonatomic, retain) LoadableImageView* image_view;
 @property(nonatomic, retain) UILabel* status_label;
 @property(nonatomic, retain) UILabel* title_label;
+@property(nonatomic, retain) UIView* meta_pill_view;
 @property(nonatomic, retain) UILabel* meta_label;
 @property(nonatomic, retain) UIImageView* bookmark_view;
 @end
@@ -629,10 +630,18 @@ UIImage* AniVoiceoverLogo(NSString* name) {
     _title_label.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
     _title_label.textColor = AniTextColor();
 
+    _meta_pill_view = [UIView new];
+    _meta_pill_view.backgroundColor = AniPillColor();
+    _meta_pill_view.layer.cornerRadius = 9;
+    _meta_pill_view.clipsToBounds = YES;
+
     _meta_label = [UILabel new];
     _meta_label.numberOfLines = 1;
-    _meta_label.font = [UIFont systemFontOfSize:11 weight:UIFontWeightMedium];
-    _meta_label.textColor = AniSecondaryTextColor();
+    _meta_label.font = [UIFont systemFontOfSize:10 weight:UIFontWeightSemibold];
+    _meta_label.textColor = AniCoralColor();
+    _meta_label.textAlignment = NSTextAlignmentCenter;
+    _meta_label.adjustsFontSizeToFitWidth = YES;
+    _meta_label.minimumScaleFactor = 0.82;
 
     _bookmark_view = [UIImageView new];
     _bookmark_view.image = AniSymbol(@"bookmark.fill", 13, UIImageSymbolWeightSemibold);
@@ -647,13 +656,15 @@ UIImage* AniVoiceoverLogo(NSString* name) {
     [_card_view addSubview:_image_view];
     [_card_view addSubview:_status_label];
     [_card_view addSubview:_title_label];
-    [_card_view addSubview:_meta_label];
+    [_card_view addSubview:_meta_pill_view];
+    [_meta_pill_view addSubview:_meta_label];
     [_card_view addSubview:_bookmark_view];
 
     _card_view.translatesAutoresizingMaskIntoConstraints = NO;
     _image_view.translatesAutoresizingMaskIntoConstraints = NO;
     _status_label.translatesAutoresizingMaskIntoConstraints = NO;
     _title_label.translatesAutoresizingMaskIntoConstraints = NO;
+    _meta_pill_view.translatesAutoresizingMaskIntoConstraints = NO;
     _meta_label.translatesAutoresizingMaskIntoConstraints = NO;
     _bookmark_view.translatesAutoresizingMaskIntoConstraints = NO;
     [NSLayoutConstraint activateConstraints:@[
@@ -681,10 +692,14 @@ UIImage* AniVoiceoverLogo(NSString* name) {
         [_title_label.leadingAnchor constraintEqualToAnchor:_card_view.leadingAnchor constant:9],
         [_title_label.trailingAnchor constraintEqualToAnchor:_card_view.trailingAnchor constant:-9],
 
-        [_meta_label.topAnchor constraintEqualToAnchor:_title_label.bottomAnchor constant:2],
-        [_meta_label.leadingAnchor constraintEqualToAnchor:_title_label.leadingAnchor],
-        [_meta_label.trailingAnchor constraintEqualToAnchor:_title_label.trailingAnchor],
-        [_meta_label.bottomAnchor constraintEqualToAnchor:_card_view.bottomAnchor constant:-8]
+        [_meta_pill_view.topAnchor constraintEqualToAnchor:_title_label.bottomAnchor constant:4],
+        [_meta_pill_view.leadingAnchor constraintEqualToAnchor:_title_label.leadingAnchor],
+        [_meta_pill_view.trailingAnchor constraintLessThanOrEqualToAnchor:_title_label.trailingAnchor],
+        [_meta_pill_view.heightAnchor constraintEqualToConstant:18],
+        [_meta_pill_view.bottomAnchor constraintEqualToAnchor:_card_view.bottomAnchor constant:-6],
+        [_meta_label.leadingAnchor constraintEqualToAnchor:_meta_pill_view.leadingAnchor constant:7],
+        [_meta_label.trailingAnchor constraintEqualToAnchor:_meta_pill_view.trailingAnchor constant:-7],
+        [_meta_label.centerYAnchor constraintEqualToAnchor:_meta_pill_view.centerYAnchor]
     ]];
 }
 -(UIColor*)colorForStatus:(anixart::Profile::ListStatus)status {
@@ -892,7 +907,7 @@ UIImage* AniVoiceoverLogo(NSString* name) {
     if (_axis == UICollectionViewScrollDirectionHorizontal) {
         CGFloat w = _fixed_item_width > 0 ? _fixed_item_width : 132.0;
         CGFloat h = _fixed_item_height > 0 ? _fixed_item_height : (ceil(w * 1.42) + 66.0);
-        return CGSizeMake(w, h);
+        return CGSizeMake(w, h + 4);
     }
     UICollectionViewFlowLayout* flow = (UICollectionViewFlowLayout*)collection_view_layout;
     CGFloat width = collection_view.bounds.size.width;
@@ -903,7 +918,7 @@ UIImage* AniVoiceoverLogo(NSString* name) {
     CGFloat spacing = flow.minimumInteritemSpacing * MAX(_columns - 1, 0);
     CGFloat item_width = floor((width - insets - spacing) / MAX(_columns, 1));
     if (item_width <= 0) item_width = 100.0;
-    return CGSizeMake(item_width, ceil(item_width * 1.42) + 66.0);
+    return CGSizeMake(item_width, ceil(item_width * 1.42) + 70.0);
 }
 -(void)collectionView:(UICollectionView*)collection_view prefetchItemsAtIndexPaths:(NSArray<NSIndexPath*>*)index_paths {
     if (!_data_provider || [_data_provider isEnd]) return;
