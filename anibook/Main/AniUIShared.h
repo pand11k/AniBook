@@ -20,6 +20,8 @@ UIColor* AniCardColor(void);
 UIColor* AniTextColor(void);
 UIColor* AniSecondaryTextColor(void);
 UIImage* AniSymbol(NSString* name, CGFloat size, UIImageSymbolWeight weight);
+void AniStyleInputField(UITextField* field, NSString* symbol);
+void AniStylePrimaryButton(UIButton* button);
 void AniApplyHeaderGradient(CAGradientLayer* layer, UITraitCollection* trait_collection);
 UIImage* AniVoiceoverLogo(NSString* name);
 

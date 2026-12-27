@@ -44,6 +44,9 @@ static NSString* AniSettingsFormatRewindTime(NSInteger seconds) {
     _table_view.dataSource = self;
     _table_view.delegate = self;
     _table_view.backgroundColor = [AppColorProvider backgroundColor];
+    _table_view.separatorStyle = UITableViewCellSeparatorStyleNone;
+    _table_view.tintColor = [AppColorProvider primaryColor];
+    _table_view.rowHeight = 56;
     _table_view.translatesAutoresizingMaskIntoConstraints = NO;
     [self.view addSubview:_table_view];
     [NSLayoutConstraint activateConstraints:@[
@@ -71,6 +74,11 @@ static NSString* AniSettingsFormatRewindTime(NSInteger seconds) {
     cell.textLabel.text = NSLocalizedString(@"app.settings.playback.rewind_time", @"");
     cell.detailTextLabel.text = AniSettingsFormatRewindTime(_rewind_time);
     cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+    cell.backgroundColor = [AppColorProvider foregroundColor1];
+    cell.contentView.backgroundColor = [AppColorProvider foregroundColor1];
+    cell.textLabel.textColor = [AppColorProvider textColor];
+    cell.detailTextLabel.textColor = [AppColorProvider secondaryColor];
+    cell.textLabel.font = [UIFont systemFontOfSize:16 weight:UIFontWeightMedium];
     return cell;
 }
 -(void)tableView:(UITableView*)table_view didSelectRowAtIndexPath:(NSIndexPath*)index_path {
@@ -132,13 +140,16 @@ static NSString* AniSettingsFormatRewindTime(NSInteger seconds) {
     [self setupLayout];
 }
 -(void)setup {
-    self.navigationItem.title = NSLocalizedString(@"app.settings.title", "");
+    self.title = NSLocalizedString(@"app.settings.title", "");
     
     _content_table_view = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStyleInsetGrouped];
     [_content_table_view registerClass:TransitionTableViewCell.class forCellReuseIdentifier:[TransitionTableViewCell getIdentifier]];
     [_content_table_view registerClass:SwitchTableViewCell.class forCellReuseIdentifier:[SwitchTableViewCell getIdentifier]];
     _content_table_view.dataSource = self;
     _content_table_view.delegate = self;
+    _content_table_view.separatorStyle = UITableViewCellSeparatorStyleNone;
+    _content_table_view.tintColor = [AppColorProvider primaryColor];
+    _content_table_view.rowHeight = 56;
     
     [self.view addSubview:_content_table_view];
     
@@ -153,6 +164,27 @@ static NSString* AniSettingsFormatRewindTime(NSInteger seconds) {
 -(void)setupLayout {
     self.view.backgroundColor = [AppColorProvider backgroundColor];
     _content_table_view.backgroundColor = [AppColorProvider backgroundColor];
+}
+
+-(void)tableView:(UITableView*)table_view willDisplayCell:(UITableViewCell*)cell forRowAtIndexPath:(NSIndexPath*)index_path {
+    cell.backgroundColor = [AppColorProvider foregroundColor1];
+    cell.contentView.backgroundColor = [AppColorProvider foregroundColor1];
+}
+
+-(void)tableView:(UITableView*)table_view willDisplayHeaderView:(UIView*)view forSection:(NSInteger)section {
+    if ([view isKindOfClass:UITableViewHeaderFooterView.class]) {
+        UITableViewHeaderFooterView* header = (UITableViewHeaderFooterView*)view;
+        header.textLabel.textColor = [AppColorProvider secondaryColor];
+        header.textLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightBold];
+    }
+}
+
+-(void)tableView:(UITableView*)table_view willDisplayFooterView:(UIView*)view forSection:(NSInteger)section {
+    if ([view isKindOfClass:UITableViewHeaderFooterView.class]) {
+        UITableViewHeaderFooterView* footer = (UITableViewHeaderFooterView*)view;
+        footer.textLabel.textColor = [AppColorProvider textSecondaryColor];
+        footer.textLabel.font = [UIFont systemFontOfSize:12 weight:UIFontWeightRegular];
+    }
 }
 
 -(NSInteger)numberOfSectionsInTableView:(UITableView *)table_view {

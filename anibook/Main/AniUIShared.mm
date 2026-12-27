@@ -18,21 +18,21 @@ UIColor* AniCoralColor(void) {
 UIColor* AniPillColor(void) {
     return [UIColor colorWithDynamicProvider:^UIColor*(UITraitCollection* trait_collection) {
         return trait_collection.userInterfaceStyle == UIUserInterfaceStyleDark ?
-            [UIColor colorWithRed:0x4a/255.0 green:0x2c/255.0 blue:0x33/255.0 alpha:1.0] :
+            [UIColor colorWithRed:0x3a/255.0 green:0x27/255.0 blue:0x2c/255.0 alpha:1.0] :
             [UIColor colorWithRed:0xfb/255.0 green:0xdd/255.0 blue:0xe2/255.0 alpha:1.0];
     }];
 }
 UIColor* AniSurfaceColor(void) {
     return [UIColor colorWithDynamicProvider:^UIColor*(UITraitCollection* trait_collection) {
         return trait_collection.userInterfaceStyle == UIUserInterfaceStyleDark ?
-            [UIColor colorWithRed:0x24/255.0 green:0x24/255.0 blue:0x26/255.0 alpha:1.0] :
-            [UIColor colorWithRed:0xf2/255.0 green:0xf2/255.0 blue:0xf5/255.0 alpha:1.0];
+            [UIColor colorWithRed:0x24/255.0 green:0x1c/255.0 blue:0x1c/255.0 alpha:1.0] :
+            [UIColor whiteColor];
     }];
 }
 UIColor* AniCardColor(void) {
     return [UIColor colorWithDynamicProvider:^UIColor*(UITraitCollection* trait_collection) {
         return trait_collection.userInterfaceStyle == UIUserInterfaceStyleDark ?
-            [UIColor colorWithRed:0x1e/255.0 green:0x1e/255.0 blue:0x20/255.0 alpha:1.0] :
+            [UIColor colorWithRed:0x24/255.0 green:0x1c/255.0 blue:0x1c/255.0 alpha:1.0] :
             [UIColor whiteColor];
     }];
 }
@@ -47,16 +47,16 @@ void AniApplyHeaderGradient(CAGradientLayer* layer, UITraitCollection* trait_col
     BOOL dark = trait_collection.userInterfaceStyle != UIUserInterfaceStyleLight;
     if (dark) {
         layer.colors = @[
-            (id)[UIColor colorWithRed:0x24/255.0 green:0x30/255.0 blue:0x4a/255.0 alpha:1.0].CGColor,
-            (id)[UIColor colorWithRed:0x3a/255.0 green:0x2f/255.0 blue:0x5a/255.0 alpha:1.0].CGColor,
-            (id)[UIColor colorWithRed:0x4a/255.0 green:0x28/255.0 blue:0x36/255.0 alpha:1.0].CGColor,
-            (id)[UIColor colorWithRed:0x12/255.0 green:0x12/255.0 blue:0x12/255.0 alpha:1.0].CGColor
+            (id)[UIColor colorWithRed:0x36/255.0 green:0x2a/255.0 blue:0x48/255.0 alpha:1.0].CGColor,
+            (id)[UIColor colorWithRed:0x3a/255.0 green:0x27/255.0 blue:0x38/255.0 alpha:1.0].CGColor,
+            (id)[UIColor colorWithRed:0x45/255.0 green:0x24/255.0 blue:0x2b/255.0 alpha:1.0].CGColor,
+            (id)[UIColor colorWithRed:0x1a/255.0 green:0x15/255.0 blue:0x15/255.0 alpha:1.0].CGColor
         ];
     } else {
         layer.colors = @[
-            (id)[UIColor colorWithRed:0xcf/255.0 green:0xdf/255.0 blue:0xff/255.0 alpha:1.0].CGColor,
-            (id)[UIColor colorWithRed:0xf7/255.0 green:0xd9/255.0 blue:0xee/255.0 alpha:1.0].CGColor,
-            (id)[UIColor colorWithRed:0xff/255.0 green:0xd6/255.0 blue:0xe2/255.0 alpha:1.0].CGColor,
+            (id)[UIColor colorWithRed:0xe5/255.0 green:0xdc/255.0 blue:0xf8/255.0 alpha:1.0].CGColor,
+            (id)[UIColor colorWithRed:0xf4/255.0 green:0xdc/255.0 blue:0xe9/255.0 alpha:1.0].CGColor,
+            (id)[UIColor colorWithRed:0xf8/255.0 green:0xd9/255.0 blue:0xdd/255.0 alpha:1.0].CGColor,
             (id)[UIColor colorWithRed:0xf2/255.0 green:0xf2/255.0 blue:0xf5/255.0 alpha:1.0].CGColor
         ];
     }
@@ -72,6 +72,43 @@ UIImage* AniSymbol(NSString* name, CGFloat size, UIImageSymbolWeight weight) {
         image = [UIImage systemImageNamed:@"circle.fill" withConfiguration:configuration];
     }
     return image;
+}
+
+void AniStyleInputField(UITextField* field, NSString* symbol) {
+    if (!field) return;
+    field.textAlignment = NSTextAlignmentLeft;
+    field.borderStyle = UITextBorderStyleNone;
+    field.textColor = AniTextColor();
+    field.tintColor = AniCoralColor();
+    field.font = [UIFont systemFontOfSize:16 weight:UIFontWeightMedium];
+    field.backgroundColor = AniSurfaceColor();
+    field.layer.cornerRadius = 15;
+    field.layer.borderWidth = 1;
+    field.layer.borderColor = [UIColor clearColor].CGColor;
+    field.clipsToBounds = YES;
+    field.attributedPlaceholder = [[NSAttributedString alloc] initWithString:field.placeholder ?: @"" attributes:@{
+        NSForegroundColorAttributeName: AniSecondaryTextColor()
+    }];
+    if (symbol.length > 0) {
+        UIView* container = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 48, 54)];
+        UIImageView* icon = [[UIImageView alloc] initWithImage:AniSymbol(symbol, 17, UIImageSymbolWeightMedium)];
+        icon.tintColor = AniSecondaryTextColor();
+        icon.contentMode = UIViewContentModeScaleAspectFit;
+        icon.frame = CGRectMake(15, 17, 20, 20);
+        [container addSubview:icon];
+        field.leftView = container;
+        field.leftViewMode = UITextFieldViewModeAlways;
+    }
+}
+
+void AniStylePrimaryButton(UIButton* button) {
+    if (!button) return;
+    button.backgroundColor = AniCoralColor();
+    button.layer.cornerRadius = 16;
+    button.clipsToBounds = YES;
+    button.titleLabel.font = [UIFont systemFontOfSize:17 weight:UIFontWeightSemibold];
+    [button setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
+    [button setTitleColor:[[UIColor whiteColor] colorWithAlphaComponent:0.65] forState:UIControlStateDisabled];
 }
 
 static NSString* AniNormalizeVoiceName(NSString* name) {

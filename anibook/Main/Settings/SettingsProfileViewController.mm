@@ -53,6 +53,7 @@
 
 -(void)viewDidLoad {
     [super viewDidLoad];
+    self.title = NSLocalizedString(@"app.settings.profile.name", @"");
     
     [self preSetupLayout];
     [_shared_running_data asyncGetMyProfile:^(anixart::Profile::Ptr profile) {
@@ -72,6 +73,9 @@
     [_content_table_view registerClass:PlainTableViewCell.class forCellReuseIdentifier:[PlainTableViewCell getIdentifier]];
     _content_table_view.dataSource = self;
     _content_table_view.delegate = self;
+    _content_table_view.separatorStyle = UITableViewCellSeparatorStyleNone;
+    _content_table_view.tintColor = [AppColorProvider primaryColor];
+    _content_table_view.rowHeight = 56;
     
     _avatar_button = [UIButton new];
     _avatar_button.layoutMargins = UIEdgeInsetsMake(0, 0, 10, 0);
@@ -118,6 +122,27 @@
 -(void)setupLayout {
     _content_table_view.backgroundColor = [AppColorProvider backgroundColor];
     _avatar_image_view.backgroundColor = [AppColorProvider foregroundColor1];
+}
+
+-(void)tableView:(UITableView*)table_view willDisplayCell:(UITableViewCell*)cell forRowAtIndexPath:(NSIndexPath*)index_path {
+    cell.backgroundColor = [AppColorProvider foregroundColor1];
+    cell.contentView.backgroundColor = [AppColorProvider foregroundColor1];
+}
+
+-(void)tableView:(UITableView*)table_view willDisplayHeaderView:(UIView*)view forSection:(NSInteger)section {
+    if ([view isKindOfClass:UITableViewHeaderFooterView.class]) {
+        UITableViewHeaderFooterView* header = (UITableViewHeaderFooterView*)view;
+        header.textLabel.textColor = [AppColorProvider secondaryColor];
+        header.textLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightBold];
+    }
+}
+
+-(void)tableView:(UITableView*)table_view willDisplayFooterView:(UIView*)view forSection:(NSInteger)section {
+    if ([view isKindOfClass:UITableViewHeaderFooterView.class]) {
+        UITableViewHeaderFooterView* footer = (UITableViewHeaderFooterView*)view;
+        footer.textLabel.textColor = [AppColorProvider textSecondaryColor];
+        footer.textLabel.font = [UIFont systemFontOfSize:12 weight:UIFontWeightRegular];
+    }
 }
 -(void)reloadAvatar {
     NSURL* image_url = [NSURL URLWithString:TO_NSSTRING(_profile->avatar_url)];

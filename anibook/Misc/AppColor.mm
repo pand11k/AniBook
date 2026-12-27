@@ -10,28 +10,28 @@
 
 @implementation AppDefaultDarkTheme
 -(UIColor*)backgroundColor {
-    return [UIColor colorWithRed:0x12/255.0 green:0x12/255.0 blue:0x12/255.0 alpha:1.0];
+    return [UIColor colorWithRed:0x1a/255.0 green:0x15/255.0 blue:0x15/255.0 alpha:1.0];
 }
 -(UIColor*)foregroundColor1 {
-    return [UIColor colorWithRed:0x25/255.0 green:0x25/255.0 blue:0x25/255.0 alpha:1.0];
+    return [UIColor colorWithRed:0x24/255.0 green:0x1c/255.0 blue:0x1c/255.0 alpha:1.0];
 }
 -(UIColor*)foregroundColor2 {
-    return [UIColor colorWithRed:0x30/255.0 green:0x30/255.0 blue:0x30/255.0 alpha:1.0];
+    return [UIColor colorWithRed:0x30/255.0 green:0x24/255.0 blue:0x26/255.0 alpha:1.0];
 }
 -(UIColor*)primaryColor {
     return [UIColor colorWithRed:0xf0/255.0 green:0x4e/255.0 blue:0x5c/255.0 alpha:1.0];
 }
 -(UIColor*)secondaryColor {
-    return [UIColor colorWithRed:0xe8/255.0 green:0xde/255.0 blue:0xf8/255.0 alpha:1.0];
+    return [UIColor colorWithRed:0xcb/255.0 green:0xb8/255.0 blue:0xf6/255.0 alpha:1.0];
 }
 -(UIColor*)alertColor {
-    return [UIColor colorWithRed:0xc2/255.0 green:0x4f/255.0 blue:0x4e/255.0 alpha:1.0];
+    return [UIColor colorWithRed:0xf0/255.0 green:0x5a/255.0 blue:0x5a/255.0 alpha:1.0];
 }
 -(UIColor*)successColor {
-    return [UIColor colorWithRed:0x70/255.0 green:0xa8/255.0 blue:0x73/255.0 alpha:1.0];
+    return [UIColor colorWithRed:0x4c/255.0 green:0xc8/255.0 blue:0x6a/255.0 alpha:1.0];
 }
 -(UIColor*)idleColor {
-    return [UIColor colorWithRed:0xdb/255.0 green:0x9d/255.0 blue:0x39/255.0 alpha:1.0];
+    return [UIColor colorWithRed:0xf2/255.0 green:0xcb/255.0 blue:0x4c/255.0 alpha:1.0];
 }
 -(UIColor*)textColor {
     return [UIColor colorWithRed:0xe0/255.0 green:0xe0/255.0 blue:0xe0/255.0 alpha:1.0];
@@ -49,10 +49,10 @@
     return [UIColor colorWithRed:0xf2/255.0 green:0xf2/255.0 blue:0xf5/255.0 alpha:1.0];
 }
 -(UIColor*)foregroundColor1 {
-    return [UIColor colorWithRed:0xf5/255.0 green:0xf5/255.0 blue:0xf5/255.0 alpha:1.0];
+    return [UIColor whiteColor];
 }
 -(UIColor*)foregroundColor2 {
-    return [UIColor colorWithRed:0xee/255.0 green:0xee/255.0 blue:0xee/255.0 alpha:1.0];
+    return [UIColor colorWithRed:0xe9/255.0 green:0xe9/255.0 blue:0xef/255.0 alpha:1.0];
 }
 -(UIColor*)primaryColor {
     return [UIColor colorWithRed:0xf0/255.0 green:0x4e/255.0 blue:0x5c/255.0 alpha:1.0];

@@ -23,6 +23,7 @@
 
 -(void)viewDidLoad {
     [super viewDidLoad];
+    self.title = NSLocalizedString(@"app.settings.privacy_and_security.name", @"");
     
     _api_proxy = [LibanixartApi sharedInstance];
     _settings_data_controller = [[AppDataController sharedInstance] getSettingsController];
@@ -37,6 +38,9 @@
     [_content_table_view registerClass:MenuTableViewCell.class forCellReuseIdentifier:[MenuTableViewCell getIdentifier]];
     _content_table_view.dataSource = self;
     _content_table_view.delegate = self;
+    _content_table_view.separatorStyle = UITableViewCellSeparatorStyleNone;
+    _content_table_view.tintColor = [AppColorProvider primaryColor];
+    _content_table_view.rowHeight = 56;
     
     [self.view addSubview:_content_table_view];
     
@@ -53,6 +57,27 @@
 }
 -(void)setupLayout {
     _content_table_view.backgroundColor = [AppColorProvider backgroundColor];
+}
+
+-(void)tableView:(UITableView*)table_view willDisplayCell:(UITableViewCell*)cell forRowAtIndexPath:(NSIndexPath*)index_path {
+    cell.backgroundColor = [AppColorProvider foregroundColor1];
+    cell.contentView.backgroundColor = [AppColorProvider foregroundColor1];
+}
+
+-(void)tableView:(UITableView*)table_view willDisplayHeaderView:(UIView*)view forSection:(NSInteger)section {
+    if ([view isKindOfClass:UITableViewHeaderFooterView.class]) {
+        UITableViewHeaderFooterView* header = (UITableViewHeaderFooterView*)view;
+        header.textLabel.textColor = [AppColorProvider secondaryColor];
+        header.textLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightBold];
+    }
+}
+
+-(void)tableView:(UITableView*)table_view willDisplayFooterView:(UIView*)view forSection:(NSInteger)section {
+    if ([view isKindOfClass:UITableViewHeaderFooterView.class]) {
+        UITableViewHeaderFooterView* footer = (UITableViewHeaderFooterView*)view;
+        footer.textLabel.textColor = [AppColorProvider textSecondaryColor];
+        footer.textLabel.font = [UIFont systemFontOfSize:12 weight:UIFontWeightRegular];
+    }
 }
 -(void)loadProfilePreferences {
     [_api_proxy performAsyncBlock:^BOOL(anixart::Api* api) {

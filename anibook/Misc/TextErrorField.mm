@@ -41,7 +41,10 @@
     ]];
 }
 -(void)setupLayout {
-    _label.textColor = [UIColor redColor];
+    _label.textColor = [AppColorProvider alertColor];
+    _label.font = [UIFont systemFontOfSize:12 weight:UIFontWeightMedium];
+    _label.numberOfLines = 1;
+    _label.lineBreakMode = NSLineBreakByTruncatingTail;
 }
 
 // TODO: dynamic borderColor

@@ -20,6 +20,12 @@
 "app.auth.check_spam" = "Если код не приходит, проверьте спам";
 
 "app.restore.confirm" = "Продолжить";
+"app.auth.signup.title" = "Создать аккаунт";
+"app.auth.signup.subtitle" = "Присоединяйтесь к AniBook и собирайте свою коллекцию аниме";
+"app.auth.restore.title" = "Восстановление доступа";
+"app.auth.restore.subtitle" = "Задайте имя пользователя и новый пароль";
+"app.code_enter.title" = "Подтвердите аккаунт";
+"app.code_enter.subtitle" = "Мы отправили код подтверждения на вашу электронную почту";
 
 "app.auth.error.code_expired" = "Код истёк";
 "app.auth.error.code_invalid" = "Неверный код";

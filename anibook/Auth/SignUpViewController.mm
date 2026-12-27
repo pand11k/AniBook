@@ -13,6 +13,7 @@
 #import "CodeEnterViewController.h"
 #import "AuthPerformer.h"
 #import "StringCvt.h"
+#import "AniUIShared.h"
 
 @interface SignUpViewController () <CodeEnterViewControllerDelegate> {
     anixart::ApiAuthPending::UPtr _pending_signup;
@@ -29,7 +30,8 @@
 @property(nonatomic, retain) UITextField* password_re_field;
 @property(nonatomic, retain) UIButton* signup_button;
 @property(nonatomic, retain) UIActivityIndicatorView* activity_indicator_view;
-
+@property(nonatomic, retain) UIScrollView* scroll_view;
+@property(nonatomic, retain) UIStackView* content_stack;
 
 @end
 
@@ -52,6 +54,45 @@
 }
 
 -(void)setup {
+    _scroll_view = [UIScrollView new];
+    _scroll_view.showsVerticalScrollIndicator = NO;
+    _scroll_view.keyboardDismissMode = UIScrollViewKeyboardDismissModeOnDrag;
+    [self.view addSubview:_scroll_view];
+
+    _content_stack = [UIStackView new];
+    _content_stack.axis = UILayoutConstraintAxisVertical;
+    _content_stack.alignment = UIStackViewAlignmentFill;
+    _content_stack.spacing = 12;
+    [_scroll_view addSubview:_content_stack];
+
+    UIView* logo_wrapper = [UIView new];
+    UIImageView* logo = [UIImageView new];
+    logo.image = [UIImage imageNamed:@"LogoAnibook"];
+    logo.contentMode = UIViewContentModeScaleAspectFit;
+    logo.layer.cornerRadius = 24;
+    logo.clipsToBounds = YES;
+    [logo_wrapper addSubview:logo];
+    logo.translatesAutoresizingMaskIntoConstraints = NO;
+    [NSLayoutConstraint activateConstraints:@[
+        [logo_wrapper.heightAnchor constraintEqualToConstant:94],
+        [logo.widthAnchor constraintEqualToConstant:82],
+        [logo.heightAnchor constraintEqualToConstant:82],
+        [logo.centerXAnchor constraintEqualToAnchor:logo_wrapper.centerXAnchor],
+        [logo.centerYAnchor constraintEqualToAnchor:logo_wrapper.centerYAnchor]
+    ]];
+
+    UILabel* title = [UILabel new];
+    title.text = NSLocalizedString(@"app.auth.signup.title", @"");
+    title.font = [UIFont systemFontOfSize:27 weight:UIFontWeightBold];
+    title.textColor = AniTextColor();
+    title.textAlignment = NSTextAlignmentCenter;
+    UILabel* subtitle = [UILabel new];
+    subtitle.text = NSLocalizedString(@"app.auth.signup.subtitle", @"");
+    subtitle.font = [UIFont systemFontOfSize:15 weight:UIFontWeightRegular];
+    subtitle.textColor = AniSecondaryTextColor();
+    subtitle.textAlignment = NSTextAlignmentCenter;
+    subtitle.numberOfLines = 0;
+
     _login_view = [TextErrorField new];
     _login_field = _login_view.field;
     _login_field.keyboardType = UIKeyboardTypeDefault;
@@ -60,24 +101,18 @@
     _login_field.autocapitalizationType = UITextAutocapitalizationTypeNone;
     _login_field.returnKeyType = UIReturnKeyDone;
     _login_field.clearButtonMode = UITextFieldViewModeWhileEditing;
-    _login_field.textAlignment = NSTextAlignmentCenter;
-    _login_field.borderStyle = UITextBorderStyleNone;
-    _login_field.layer.cornerRadius = 8.0;
-    _login_field.layer.borderWidth = 0.8;
+    AniStyleInputField(_login_field, @"person");
     [_login_field setDelegate:self];
     
     _email_view = [TextErrorField new];
     _email_field = _email_view.field;
-    _email_field.keyboardType = UIKeyboardTypeDefault;
+    _email_field.keyboardType = UIKeyboardTypeEmailAddress;
     _email_field.placeholder = NSLocalizedString(@"app.auth.email", "");
     _email_field.autocorrectionType = UITextAutocorrectionTypeNo;
     _email_field.autocapitalizationType = UITextAutocapitalizationTypeNone;
     _email_field.returnKeyType = UIReturnKeyDone;
     _email_field.clearButtonMode = UITextFieldViewModeWhileEditing;
-    _email_field.textAlignment = NSTextAlignmentCenter;
-    _email_field.borderStyle = UITextBorderStyleNone;
-    _email_field.layer.cornerRadius = 8.0;
-    _email_field.layer.borderWidth = 0.8;
+    AniStyleInputField(_email_field, @"envelope");
     [_email_field setDelegate:self];
     
     _password_view = [TextErrorField new];
@@ -88,10 +123,7 @@
     _password_field.autocapitalizationType = UITextAutocapitalizationTypeNone;
     _password_field.returnKeyType = UIReturnKeyDone;
     _password_field.clearButtonMode = UITextFieldViewModeWhileEditing;
-    _password_field.textAlignment = NSTextAlignmentCenter;
-    _password_field.borderStyle = UITextBorderStyleNone;
-    _password_field.layer.cornerRadius = 8.0;
-    _password_field.layer.borderWidth = 0.8;
+    AniStyleInputField(_password_field, @"lock");
     [_password_field setSecureTextEntry:YES];
     [_password_field setDelegate:self];
     
@@ -102,75 +134,56 @@
     _password_re_field.autocorrectionType = UITextAutocorrectionTypeNo;
     _password_re_field.returnKeyType = UIReturnKeyDone;
     _password_re_field.clearButtonMode = UITextFieldViewModeWhileEditing;
-    _password_re_field.textAlignment = NSTextAlignmentCenter;
-    _password_re_field.borderStyle = UITextBorderStyleNone;
-    _password_re_field.layer.cornerRadius = 8.0;
-    _password_re_field.layer.borderWidth = 0.8;
+    AniStyleInputField(_password_re_field, @"lock.rotation");
     [_password_re_field setSecureTextEntry:YES];
     [_password_re_field setDelegate:self];
     
-    _signup_button = [UIButton new];
+    _signup_button = [UIButton buttonWithType:UIButtonTypeCustom];
     [_signup_button setTitle:NSLocalizedString(@"app.auth.sign_up.confirm", "") forState:UIControlStateNormal];
-    _signup_button.layer.cornerRadius = 8.0;
+    AniStylePrimaryButton(_signup_button);
     [_signup_button addTarget:self action:@selector(signupButtonTapped:) forControlEvents:UIControlEventTouchUpInside];
-    
-    _activity_indicator_view = [UIActivityIndicatorView new];
-    
-    [self.view addSubview:_login_view];
-    [self.view addSubview:_password_re_view];
-    [self.view addSubview:_password_view];
-    [self.view addSubview:_email_view];
-    [self.view addSubview:_signup_button];
-    [self.view addSubview:_activity_indicator_view];
-    
-    _login_view.translatesAutoresizingMaskIntoConstraints = NO;
-    _password_re_view.translatesAutoresizingMaskIntoConstraints = NO;
-    _password_view.translatesAutoresizingMaskIntoConstraints = NO;
-    _email_view.translatesAutoresizingMaskIntoConstraints = NO;
-    _signup_button.translatesAutoresizingMaskIntoConstraints = NO;
+    [_signup_button.heightAnchor constraintEqualToConstant:56].active = YES;
+
+    _activity_indicator_view = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleMedium];
+    _activity_indicator_view.color = UIColor.whiteColor;
+    _activity_indicator_view.hidesWhenStopped = YES;
+    [_signup_button addSubview:_activity_indicator_view];
     _activity_indicator_view.translatesAutoresizingMaskIntoConstraints = NO;
     [NSLayoutConstraint activateConstraints:@[
-        [_login_view.widthAnchor constraintEqualToAnchor:self.view.widthAnchor constant:-20],
-        [_login_view.heightAnchor constraintEqualToConstant:80.0],
-        [NSLayoutConstraint constraintWithItem:_login_view attribute:NSLayoutAttributeTop relatedBy:NSLayoutRelationEqual toItem:self.view attribute:NSLayoutAttributeBottom multiplier:0.28 constant:0],
-        [_login_view.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:10.0],
-        
-        [_password_re_view.widthAnchor constraintEqualToAnchor:self.view.widthAnchor constant:-20],
-        [_password_re_view.heightAnchor constraintEqualToConstant:80.0],
-        [_password_re_view.topAnchor constraintEqualToAnchor:_password_view.bottomAnchor constant:5.0],
-        [_password_re_view.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:10.0],
-        
-        [_password_view.widthAnchor constraintEqualToAnchor:self.view.widthAnchor constant:-20],
-        [_password_view.heightAnchor constraintEqualToConstant:80.0],
-        [_password_view.topAnchor constraintEqualToAnchor:_email_view.bottomAnchor constant:5.0],
-        [_password_view.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:10.0],
-        
-        [_email_view.widthAnchor constraintEqualToAnchor:self.view.widthAnchor constant:-20],
-        [_email_view.heightAnchor constraintEqualToConstant:80.0],
-        [_email_view.topAnchor constraintEqualToAnchor:_login_view.bottomAnchor constant:5.0],
-        [_email_view.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:10.0],
-        
-        [_signup_button.widthAnchor constraintEqualToAnchor:self.view.widthAnchor constant:-20],
-        [_signup_button.heightAnchor constraintEqualToConstant:50],
-        [_signup_button.topAnchor constraintEqualToAnchor:_password_re_view.bottomAnchor constant:15.0],
-        [_signup_button.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:10.0],
-        
         [_activity_indicator_view.centerYAnchor constraintEqualToAnchor:_signup_button.centerYAnchor],
-        [_activity_indicator_view.trailingAnchor constraintEqualToAnchor:_signup_button.layoutMarginsGuide.trailingAnchor]
+        [_activity_indicator_view.leadingAnchor constraintEqualToAnchor:_signup_button.leadingAnchor constant:18]
+    ]];
+
+    for (UIView* field in @[_login_view, _email_view, _password_view, _password_re_view]) {
+        [field.heightAnchor constraintEqualToConstant:76].active = YES;
+        [_content_stack addArrangedSubview:field];
+    }
+    [_content_stack insertArrangedSubview:logo_wrapper atIndex:0];
+    [_content_stack insertArrangedSubview:title atIndex:1];
+    [_content_stack insertArrangedSubview:subtitle atIndex:2];
+    [_content_stack addArrangedSubview:_signup_button];
+    [_content_stack setCustomSpacing:18 afterView:logo_wrapper];
+    [_content_stack setCustomSpacing:6 afterView:title];
+    [_content_stack setCustomSpacing:20 afterView:subtitle];
+    [_content_stack setCustomSpacing:16 afterView:_password_re_view];
+
+    _scroll_view.translatesAutoresizingMaskIntoConstraints = NO;
+    _content_stack.translatesAutoresizingMaskIntoConstraints = NO;
+    [NSLayoutConstraint activateConstraints:@[
+        [_scroll_view.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor],
+        [_scroll_view.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [_scroll_view.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [_scroll_view.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
+        [_content_stack.topAnchor constraintEqualToAnchor:_scroll_view.contentLayoutGuide.topAnchor constant:24],
+        [_content_stack.leadingAnchor constraintEqualToAnchor:_scroll_view.contentLayoutGuide.leadingAnchor constant:24],
+        [_content_stack.trailingAnchor constraintEqualToAnchor:_scroll_view.contentLayoutGuide.trailingAnchor constant:-24],
+        [_content_stack.bottomAnchor constraintEqualToAnchor:_scroll_view.contentLayoutGuide.bottomAnchor constant:-28],
+        [_scroll_view.contentLayoutGuide.widthAnchor constraintEqualToAnchor:_scroll_view.frameLayoutGuide.widthAnchor]
     ]];
 }
 
 -(void)setupLayout {
     self.view.backgroundColor = [AppColorProvider backgroundColor];
-    _login_field.textColor = [AppColorProvider textShyColor];
-    _login_field.backgroundColor = [AppColorProvider foregroundColor1];
-    _email_field.textColor = [AppColorProvider textShyColor];
-    _email_field.backgroundColor = [AppColorProvider foregroundColor1];
-    _password_field.textColor = [AppColorProvider textShyColor];
-    _password_field.backgroundColor = [AppColorProvider foregroundColor1];
-    _password_re_field.textColor = [AppColorProvider textShyColor];
-    _password_re_field.backgroundColor = [AppColorProvider foregroundColor1];
-    _signup_button.backgroundColor = [AppColorProvider primaryColor];
 }
 
 -(BOOL)checkFieldAndShowError:(UITextField*)text_field {

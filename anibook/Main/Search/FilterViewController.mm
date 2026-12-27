@@ -199,7 +199,13 @@
 }
 -(void)setupLayout {
     _label.textColor = [AppColorProvider textColor];
-    _button.layer.cornerRadius = 8;
+    _label.font = [UIFont systemFontOfSize:14 weight:UIFontWeightSemibold];
+    _button.layer.cornerRadius = 14;
+    _button.layer.borderWidth = 1;
+    _button.layer.borderColor = [[AppColorProvider secondaryColor] colorWithAlphaComponent:0.22].CGColor;
+    _button.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
+    _button.contentEdgeInsets = UIEdgeInsetsMake(0, 14, 0, 12);
+    _button.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightMedium];
     [_button setTitleColor:[AppColorProvider textColor] forState:UIControlStateNormal];
     _button.backgroundColor = [AppColorProvider foregroundColor1];
     self.backgroundColor = [UIColor clearColor];
@@ -259,6 +265,13 @@
 }
 -(void)setupLayout {
     _label.textColor = [AppColorProvider textColor];
+    _label.font = [UIFont systemFontOfSize:14 weight:UIFontWeightSemibold];
+    _button.layer.cornerRadius = 14;
+    _button.layer.borderWidth = 1;
+    _button.layer.borderColor = [[AppColorProvider secondaryColor] colorWithAlphaComponent:0.22].CGColor;
+    _button.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
+    _button.contentEdgeInsets = UIEdgeInsetsMake(0, 14, 0, 12);
+    _button.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightMedium];
     [_button setTitleColor:[AppColorProvider textColor] forState:UIControlStateNormal];
     _button.backgroundColor = [AppColorProvider foregroundColor1];
     self.backgroundColor = [UIColor clearColor];
@@ -314,8 +327,9 @@
 
 -(void)setupLayout {
     self.backgroundColor = [UIColor clearColor];
-    _checkbox_image_view.tintColor = [UIColor systemGrayColor];
+    _checkbox_image_view.tintColor = [AppColorProvider textSecondaryColor];
     _name_label.textColor = [AppColorProvider textColor];
+    _name_label.font = [UIFont systemFontOfSize:15 weight:UIFontWeightMedium];
 }
 
 -(void)setCheckboxed:(BOOL)selected {
@@ -434,11 +448,27 @@
 }
 -(void)setupLayout {
     self.view.backgroundColor = [UIColor clearColor];
+    _blur_effect_view.effect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemMaterial];
     _content_view.backgroundColor = [AppColorProvider backgroundColor];
+    _content_view.layer.cornerRadius = 22;
+    _content_view.layer.borderWidth = 1;
+    _content_view.layer.borderColor = [[AppColorProvider secondaryColor] colorWithAlphaComponent:0.24].CGColor;
+    _content_view.layer.shadowColor = UIColor.blackColor.CGColor;
+    _content_view.layer.shadowOpacity = 0.32;
+    _content_view.layer.shadowRadius = 24;
+    _content_view.layer.shadowOffset = CGSizeMake(0, 12);
     _title_label.textColor = [AppColorProvider textColor];
+    _title_label.font = [UIFont systemFontOfSize:18 weight:UIFontWeightBold];
+    _actions_table_view.separatorStyle = UITableViewCellSeparatorStyleNone;
+    _actions_table_view.backgroundColor = [AppColorProvider foregroundColor1];
+    _actions_table_view.layer.cornerRadius = 14;
+    _actions_table_view.clipsToBounds = YES;
     _actions_table_view.backgroundColor = [AppColorProvider foregroundColor1];
     [self updateSelectedCount];
     _done_button.backgroundColor = [AppColorProvider primaryColor];
+    _done_button.layer.cornerRadius = 15;
+    _done_button.titleLabel.font = [UIFont systemFontOfSize:16 weight:UIFontWeightSemibold];
+    [_done_button setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
 }
 
 -(NSInteger)tableView:(UITableView*)table_view numberOfRowsInSection:(NSInteger)section {
@@ -704,8 +734,10 @@
     
     _search_button = [UIButton new];
     [_search_button setTitle:NSLocalizedString(@"app.filter.search", "") forState:UIControlStateNormal];
+    _search_button.titleLabel.font = [UIFont systemFontOfSize:16 weight:UIFontWeightSemibold];
+    [_search_button setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
     [_search_button addTarget:self action:@selector(onSearchButtonPressed:) forControlEvents:UIControlEventTouchUpInside];
-    _search_button.layer.cornerRadius = 8;
+    _search_button.layer.cornerRadius = 15;
     
     _genres_select_button.presenter = self;
     _types_select_button.presenter = self;
@@ -777,6 +809,7 @@
 -(void)setupLayout {
     self.view.backgroundColor = [AppColorProvider backgroundColor];
     _search_button.backgroundColor = [AppColorProvider primaryColor];
+    _search_button.clipsToBounds = YES;
     [self updateGenresExcludeButton];
 }
 

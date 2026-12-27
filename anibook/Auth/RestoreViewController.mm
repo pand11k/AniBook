@@ -13,6 +13,7 @@
 #import "LibanixartApi.h"
 #import "StringCvt.h"
 #import "AuthPerformer.h"
+#import "AniUIShared.h"
 
 @interface RestoreViewController () <CodeEnterViewControllerDelegate> {
     anixart::ApiRestorePending::UPtr _pending_restore;
@@ -26,6 +27,8 @@
 @property(nonatomic, retain) UITextField* password_re_field;
 @property(nonatomic, retain) UIButton* restore_button;
 @property(nonatomic, retain) UIActivityIndicatorView* activity_indicator_view;
+@property(nonatomic, retain) UIScrollView* scroll_view;
+@property(nonatomic, retain) UIStackView* content_stack;
 @end
 
 @implementation RestoreViewController
@@ -46,101 +49,124 @@
 }
 
 -(void)setup {
+    _scroll_view = [UIScrollView new];
+    _scroll_view.showsVerticalScrollIndicator = NO;
+    _scroll_view.keyboardDismissMode = UIScrollViewKeyboardDismissModeOnDrag;
+    [self.view addSubview:_scroll_view];
+
+    _content_stack = [UIStackView new];
+    _content_stack.axis = UILayoutConstraintAxisVertical;
+    _content_stack.alignment = UIStackViewAlignmentFill;
+    _content_stack.spacing = 12;
+    [_scroll_view addSubview:_content_stack];
+
+    UIView* logo_wrapper = [UIView new];
+    UIImageView* logo = [UIImageView new];
+    logo.image = [UIImage imageNamed:@"LogoAnibook"];
+    logo.contentMode = UIViewContentModeScaleAspectFit;
+    logo.layer.cornerRadius = 24;
+    logo.clipsToBounds = YES;
+    [logo_wrapper addSubview:logo];
+    logo.translatesAutoresizingMaskIntoConstraints = NO;
+    [NSLayoutConstraint activateConstraints:@[
+        [logo_wrapper.heightAnchor constraintEqualToConstant:94],
+        [logo.widthAnchor constraintEqualToConstant:82],
+        [logo.heightAnchor constraintEqualToConstant:82],
+        [logo.centerXAnchor constraintEqualToAnchor:logo_wrapper.centerXAnchor],
+        [logo.centerYAnchor constraintEqualToAnchor:logo_wrapper.centerYAnchor]
+    ]];
+
+    UILabel* title = [UILabel new];
+    title.text = NSLocalizedString(@"app.auth.restore.title", @"");
+    title.font = [UIFont systemFontOfSize:27 weight:UIFontWeightBold];
+    title.textColor = AniTextColor();
+    title.textAlignment = NSTextAlignmentCenter;
+    UILabel* subtitle = [UILabel new];
+    subtitle.text = NSLocalizedString(@"app.auth.restore.subtitle", @"");
+    subtitle.font = [UIFont systemFontOfSize:15 weight:UIFontWeightRegular];
+    subtitle.textColor = AniSecondaryTextColor();
+    subtitle.textAlignment = NSTextAlignmentCenter;
+    subtitle.numberOfLines = 0;
+
     _login_view = [TextErrorField new];
     _login_field = _login_view.field;
     _login_field.keyboardType = UIKeyboardTypeDefault;
-    _login_field.placeholder = NSLocalizedString(@"app.auth.username", "");
+    _login_field.placeholder = NSLocalizedString(@"app.auth.username", @"");
     _login_field.autocorrectionType = UITextAutocorrectionTypeNo;
     _login_field.autocapitalizationType = UITextAutocapitalizationTypeNone;
-    _login_field.returnKeyType = UIReturnKeyDone;
+    _login_field.returnKeyType = UIReturnKeyNext;
     _login_field.clearButtonMode = UITextFieldViewModeWhileEditing;
-    _login_field.textAlignment = NSTextAlignmentCenter;
-    _login_field.borderStyle = UITextBorderStyleNone;
-    _login_field.layer.cornerRadius = 8.0;
-    _login_field.layer.borderWidth = 0.8;
-    [_login_field setDelegate:self];
-    
+    AniStyleInputField(_login_field, @"person");
+    _login_field.delegate = self;
+
     _password_view = [TextErrorField new];
     _password_field = _password_view.field;
-    _password_field.keyboardType = UIKeyboardTypeDefault;
-    _password_field.placeholder = NSLocalizedString(@"app.auth.password", "");
+    _password_field.placeholder = NSLocalizedString(@"app.auth.password", @"");
     _password_field.autocorrectionType = UITextAutocorrectionTypeNo;
-    _password_field.returnKeyType = UIReturnKeyDone;
+    _password_field.autocapitalizationType = UITextAutocapitalizationTypeNone;
+    _password_field.returnKeyType = UIReturnKeyNext;
     _password_field.clearButtonMode = UITextFieldViewModeWhileEditing;
-    _password_field.textAlignment = NSTextAlignmentCenter;
-    _password_field.borderStyle = UITextBorderStyleNone;
-    _password_field.layer.cornerRadius = 8.0;
-    _password_field.layer.borderWidth = 0.8;
     _password_field.secureTextEntry = YES;
-    [_password_field setDelegate:self];
-    
+    AniStyleInputField(_password_field, @"lock");
+    _password_field.delegate = self;
+
     _password_re_view = [TextErrorField new];
     _password_re_field = _password_re_view.field;
-    _password_re_field.keyboardType = UIKeyboardTypeDefault;
-    _password_re_field.placeholder = NSLocalizedString(@"app.auth.password_re", "");
+    _password_re_field.placeholder = NSLocalizedString(@"app.auth.password_re", @"");
     _password_re_field.autocorrectionType = UITextAutocorrectionTypeNo;
+    _password_re_field.autocapitalizationType = UITextAutocapitalizationTypeNone;
     _password_re_field.returnKeyType = UIReturnKeyDone;
     _password_re_field.clearButtonMode = UITextFieldViewModeWhileEditing;
-    _password_re_field.textAlignment = NSTextAlignmentCenter;
-    _password_re_field.borderStyle = UITextBorderStyleNone;
-    _password_re_field.layer.cornerRadius = 8.0;
-    _password_re_field.layer.borderWidth = 0.8;
     _password_re_field.secureTextEntry = YES;
-    [_password_re_field setDelegate:self];
-    
-    _restore_button = [UIButton new];
-    [_restore_button setTitle:NSLocalizedString(@"app.restore.confirm", "") forState:UIControlStateNormal];
-    _restore_button.layer.cornerRadius = 8.0;
+    AniStyleInputField(_password_re_field, @"lock.rotation");
+    _password_re_field.delegate = self;
+
+    _restore_button = [UIButton buttonWithType:UIButtonTypeCustom];
+    [_restore_button setTitle:NSLocalizedString(@"app.restore.confirm", @"") forState:UIControlStateNormal];
+    AniStylePrimaryButton(_restore_button);
     [_restore_button addTarget:self action:@selector(restoreButtonTapped:) forControlEvents:UIControlEventTouchUpInside];
-    
-    _activity_indicator_view = [UIActivityIndicatorView new];
-    
-    [self.view addSubview:_login_view];
-    [self.view addSubview:_password_view];
-    [self.view addSubview:_password_re_view];
-    [self.view addSubview:_restore_button];
-    [self.view addSubview:_activity_indicator_view];
-    
-    _login_view.translatesAutoresizingMaskIntoConstraints = NO;
-    _password_view.translatesAutoresizingMaskIntoConstraints = NO;
-    _password_re_view.translatesAutoresizingMaskIntoConstraints = NO;
-    _restore_button.translatesAutoresizingMaskIntoConstraints = NO;
+    [_restore_button.heightAnchor constraintEqualToConstant:56].active = YES;
+
+    _activity_indicator_view = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleMedium];
+    _activity_indicator_view.color = UIColor.whiteColor;
+    _activity_indicator_view.hidesWhenStopped = YES;
+    [_restore_button addSubview:_activity_indicator_view];
     _activity_indicator_view.translatesAutoresizingMaskIntoConstraints = NO;
     [NSLayoutConstraint activateConstraints:@[
-        [_login_view.widthAnchor constraintEqualToAnchor:self.view.widthAnchor constant:-20],
-        [_login_view.heightAnchor constraintEqualToConstant:80.0],
-        [NSLayoutConstraint constraintWithItem:_login_view attribute:NSLayoutAttributeTop relatedBy:NSLayoutRelationEqual toItem:self.view attribute:NSLayoutAttributeBottom multiplier:0.34 constant:0],
-        [_login_view.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:10.0],
-        
-        [_password_view.widthAnchor constraintEqualToAnchor:self.view.widthAnchor constant:-20.0],
-        [_password_view.heightAnchor constraintEqualToConstant:80.0],
-        [_password_view.topAnchor constraintEqualToAnchor:_login_view.bottomAnchor constant:5.0],
-        [_password_view.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:10.0],
-        
-        [_password_re_view.widthAnchor constraintEqualToAnchor:self.view.widthAnchor constant:-20.0],
-        [_password_re_view.heightAnchor constraintEqualToConstant:80.0],
-        [_password_re_view.topAnchor constraintEqualToAnchor:_password_view.bottomAnchor constant:5.0],
-        [_password_re_view.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:10.0],
-        
-        [_restore_button.widthAnchor constraintEqualToAnchor:self.view.widthAnchor constant:-20],
-        [_restore_button.heightAnchor constraintEqualToConstant:50],
-        [_restore_button.topAnchor constraintEqualToAnchor:_password_re_view.bottomAnchor constant:15.0],
-        [_restore_button.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:10.0],
-        
         [_activity_indicator_view.centerYAnchor constraintEqualToAnchor:_restore_button.centerYAnchor],
-        [_activity_indicator_view.trailingAnchor constraintEqualToAnchor:_restore_button.layoutMarginsGuide.trailingAnchor]
+        [_activity_indicator_view.leadingAnchor constraintEqualToAnchor:_restore_button.leadingAnchor constant:18]
+    ]];
+
+    for (UIView* field in @[_login_view, _password_view, _password_re_view]) {
+        [field.heightAnchor constraintEqualToConstant:76].active = YES;
+        [_content_stack addArrangedSubview:field];
+    }
+    [_content_stack insertArrangedSubview:logo_wrapper atIndex:0];
+    [_content_stack insertArrangedSubview:title atIndex:1];
+    [_content_stack insertArrangedSubview:subtitle atIndex:2];
+    [_content_stack addArrangedSubview:_restore_button];
+    [_content_stack setCustomSpacing:18 afterView:logo_wrapper];
+    [_content_stack setCustomSpacing:6 afterView:title];
+    [_content_stack setCustomSpacing:20 afterView:subtitle];
+    [_content_stack setCustomSpacing:16 afterView:_password_re_view];
+
+    _scroll_view.translatesAutoresizingMaskIntoConstraints = NO;
+    _content_stack.translatesAutoresizingMaskIntoConstraints = NO;
+    [NSLayoutConstraint activateConstraints:@[
+        [_scroll_view.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor],
+        [_scroll_view.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [_scroll_view.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [_scroll_view.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
+        [_content_stack.topAnchor constraintEqualToAnchor:_scroll_view.contentLayoutGuide.topAnchor constant:24],
+        [_content_stack.leadingAnchor constraintEqualToAnchor:_scroll_view.contentLayoutGuide.leadingAnchor constant:24],
+        [_content_stack.trailingAnchor constraintEqualToAnchor:_scroll_view.contentLayoutGuide.trailingAnchor constant:-24],
+        [_content_stack.bottomAnchor constraintEqualToAnchor:_scroll_view.contentLayoutGuide.bottomAnchor constant:-28],
+        [_scroll_view.contentLayoutGuide.widthAnchor constraintEqualToAnchor:_scroll_view.frameLayoutGuide.widthAnchor]
     ]];
 }
 
 -(void)setupLayout {
     self.view.backgroundColor = [AppColorProvider backgroundColor];
-    _login_field.textColor = [AppColorProvider textShyColor];
-    _login_field.backgroundColor = [AppColorProvider foregroundColor1];
-    _password_field.textColor = [AppColorProvider textShyColor];
-    _password_field.backgroundColor = [AppColorProvider foregroundColor1];
-    _password_re_field.textColor = [AppColorProvider textShyColor];
-    _password_re_field.backgroundColor = [AppColorProvider foregroundColor1];
-    _restore_button.backgroundColor = [AppColorProvider primaryColor];
 }
 
 -(BOOL)checkFieldAndShowError:(UITextField*)text_field {

@@ -62,14 +62,14 @@ jobs:
           APP_PATH="${{ steps.locate_app.outputs.app_path }}"
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/
-          zip -r "anibook beta 0.4.1.ipa" Payload
+          zip -r "anibook beta 0.4.2.ipa" Payload
           rm -rf Payload
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: anibook beta 0.4.1
-          path: "anibook beta 0.4.1.ipa"
+          name: anibook beta 0.4.2
+          path: "anibook beta 0.4.2.ipa"
           retention-days: 7
 
   release:
@@ -81,7 +81,7 @@ jobs:
       - name: Download IPA artifact
         uses: actions/download-artifact@v4
         with:
-          name: anibook beta 0.4.1
+          name: anibook beta 0.4.2
           path: artifacts
 
       - name: Remove old release assets
@@ -98,16 +98,14 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: anibook beta 0.4.1
+          name: anibook beta 0.4.2
           body: |
-            AniBook beta 0.4.1
+            AniBook beta 0.4.2
 
             Что нового:
-            - Исправлена палитра статусов: «Смотрю» — зелёный, «В планах» — розовый, «Просмотрено» — синий, «Отложено» — жёлтый, «Брошено» — красный
-            - Цвета статусов обновлены везде: в карточках, профиле, «Закладках», «Планах» и остальных списках
-            - Постеры и картинки в карточках аниме не обрезаются
-            - Новый собственный плеер на AVPlayerLayer в стиле AniX: жесты, скорость, качество, PIP, пропуск опенинга
-            - Новые экраны выбора озвучки, источника и серий в стиле AniBook
-            - Логотипы студий озвучки рядом с названием озвучки
-          files: "artifacts/anibook beta 0.4.1.ipa"
+            - Bundle ID обновлён на com.pand11k.anibook
+            - Обновлён интерфейс экранов регистрации, восстановления доступа, ввода кода, фильтров и настроек
+            - Старая палитра приложения приведена к стилю AniBook
+            - Включены исправления палитры статусов, карточек, экранов выбора и плеера из beta 0.4.1
+          files: "artifacts/anibook beta 0.4.2.ipa"
           make_latest: true

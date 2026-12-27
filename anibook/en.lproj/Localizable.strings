@@ -20,6 +20,12 @@
 "app.auth.check_spam" = "If you don't receive the code, check the spam folder.";
 
 "app.restore.confirm" = "Continue";
+"app.auth.signup.title" = "Create your account";
+"app.auth.signup.subtitle" = "Join AniBook and build your anime collection";
+"app.auth.restore.title" = "Restore account";
+"app.auth.restore.subtitle" = "Enter your username and choose a new password";
+"app.code_enter.title" = "Verify your account";
+"app.code_enter.subtitle" = "We sent a verification code to your email address";
 
 "app.auth.error.code_expired" = "Code expired";
 "app.auth.error.code_invalid" = "Invalid code";

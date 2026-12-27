@@ -73,7 +73,12 @@
 }
 -(void)setupLayout {
     self.backgroundColor = [AppColorProvider foregroundColor1];
+    self.contentView.backgroundColor = [AppColorProvider foregroundColor1];
     _text_field.textColor = [AppColorProvider textColor];
+    _text_field.tintColor = [AppColorProvider primaryColor];
+    _text_field.font = [UIFont systemFontOfSize:16 weight:UIFontWeightMedium];
+    _text_field.backgroundColor = UIColor.clearColor;
+    _text_field.clearButtonMode = UITextFieldViewModeWhileEditing;
 }
 
 -(void)setPlaceholder:(NSString*)placeholder {
@@ -171,9 +176,13 @@
 }
 -(void)setupLayout {
     self.backgroundColor = [AppColorProvider foregroundColor1];
+    self.contentView.backgroundColor = [AppColorProvider foregroundColor1];
     _name_label.textColor = [AppColorProvider textColor];
     _content_label.textColor = [AppColorProvider textSecondaryColor];
     _arrow_image_view.tintColor = [AppColorProvider textSecondaryColor];
+    _name_label.font = [UIFont systemFontOfSize:16 weight:UIFontWeightMedium];
+    _content_label.font = [UIFont systemFontOfSize:14 weight:UIFontWeightRegular];
+    _image_view.layer.cornerRadius = 11;
 }
 
 -(void)setImage:(UIImage*)image tintColor:(UIColor*)tintColor color:(UIColor*)color {
@@ -220,7 +229,9 @@
 }
 -(void)setupLayout {
     self.backgroundColor = [AppColorProvider foregroundColor1];
+    self.contentView.backgroundColor = [AppColorProvider foregroundColor1];
     _content_label.textColor = [AppColorProvider textColor];
+    _content_label.font = [UIFont systemFontOfSize:16 weight:UIFontWeightSemibold];
 }
 
 -(void)setContent:(NSString*)content {
@@ -273,7 +284,10 @@
 }
 -(void)setupLayout {
     self.backgroundColor = [AppColorProvider foregroundColor1];
+    self.contentView.backgroundColor = [AppColorProvider foregroundColor1];
     _content_label.textColor = [AppColorProvider textColor];
+    _content_label.font = [UIFont systemFontOfSize:16 weight:UIFontWeightMedium];
+    _switch_view.onTintColor = [AppColorProvider primaryColor];
 }
 
 -(void)setContent:(NSString*)content {
@@ -354,9 +368,12 @@
 }
 -(void)setupLayout {
     self.backgroundColor = [AppColorProvider foregroundColor1];
+    self.contentView.backgroundColor = [AppColorProvider foregroundColor1];
     _title_label.textColor = [AppColorProvider textColor];
     _content_label.textColor = [AppColorProvider textSecondaryColor];
     _image_view.tintColor = [AppColorProvider textShyColor];
+    _title_label.font = [UIFont systemFontOfSize:16 weight:UIFontWeightMedium];
+    _content_label.font = [UIFont systemFontOfSize:14 weight:UIFontWeightRegular];
 }
 
 -(void)setTitle:(NSString*)title {
