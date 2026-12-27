@@ -201,6 +201,10 @@
 "app.profile.title" = "Профиль";
 "app.profile.edit" = "Редактировать профиль";
 "app.profile.joined" = "на проекте с %@";
+"app.profile.rating_score.title" = "Уровень репутации";
+"app.profile.rating_score.message" = "Репутация повышается за полезные комментарии, интересные коллекции и новых друзей. Она также влияет на доступные возможности и лимиты.";
+"app.profile.rating_score.hint" = "Нажмите, чтобы узнать об уровне репутации";
+"app.profile.rating_score.accessibility" = "Уровень репутации: %ld";
 "app.profile.tab.stats" = "Статистика";
 "app.profile.tab.votes" = "Оценки";
 "app.profile.tab.collections" = "Коллекции";

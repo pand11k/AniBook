@@ -8,6 +8,7 @@
 #import <Foundation/Foundation.h>
 #import "SegmentedPageViewController.h"
 #import "AppColor.h"
+#import "AniUIShared.h"
 
 @interface NoSwipeSegmentedControl : UISegmentedControl
 
@@ -70,7 +71,7 @@
     [_segmented_control addTarget:self action:@selector(onPagesSegmentChanged:) forControlEvents:UIControlEventValueChanged];
     
     _selection_indicator = [UIView new];
-    _selection_indicator.backgroundColor = [UIColor whiteColor];
+    _selection_indicator.backgroundColor = AniCoralColor();
     _selection_indicator.layer.cornerRadius = 1.5;
     _selection_indicator.userInteractionEnabled = NO;
     
@@ -121,7 +122,7 @@
     _segments_scroll_view.showsHorizontalScrollIndicator = NO;
     _segmented_control.backgroundColor = [UIColor clearColor];
     _segmented_control.selectedSegmentTintColor = [UIColor clearColor];
-    _segmented_control.tintColor = [AppColorProvider textColor];
+    _segmented_control.tintColor = AniTextColor();
     UIImage* empty_image = [UIImage new];
     [_segmented_control setBackgroundImage:empty_image forState:UIControlStateNormal barMetrics:UIBarMetricsDefault];
     [_segmented_control setBackgroundImage:empty_image forState:UIControlStateSelected barMetrics:UIBarMetricsDefault];
@@ -130,11 +131,11 @@
     [_segmented_control setDividerImage:empty_image forLeftSegmentState:UIControlStateSelected rightSegmentState:UIControlStateNormal barMetrics:UIBarMetricsDefault];
     [_segmented_control setDividerImage:empty_image forLeftSegmentState:UIControlStateNormal rightSegmentState:UIControlStateSelected barMetrics:UIBarMetricsDefault];
     [_segmented_control setTitleTextAttributes:@{
-        NSForegroundColorAttributeName: [AppColorProvider textSecondaryColor],
+        NSForegroundColorAttributeName: AniSecondaryTextColor(),
         NSFontAttributeName: [UIFont systemFontOfSize:14.5 weight:UIFontWeightMedium]
     } forState:UIControlStateNormal];
     [_segmented_control setTitleTextAttributes:@{
-        NSForegroundColorAttributeName: [AppColorProvider textColor],
+        NSForegroundColorAttributeName: AniTextColor(),
         NSFontAttributeName: [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold]
     } forState:UIControlStateSelected];
     _segments_scroll_view.contentInset = UIEdgeInsetsMake(0, 12, 0, 12);

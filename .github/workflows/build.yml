@@ -71,14 +71,14 @@ jobs:
           APP_PATH="${{ steps.locate_app.outputs.app_path }}"
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/
-          zip -r "anibook beta 0.4.4.ipa" Payload
+          zip -r "anibook beta 0.4.5.ipa" Payload
           rm -rf Payload
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: anibook beta 0.4.4
-          path: "anibook beta 0.4.4.ipa"
+          name: anibook beta 0.4.5
+          path: "anibook beta 0.4.5.ipa"
           retention-days: 7
 
   release:
@@ -90,22 +90,23 @@ jobs:
       - name: Download IPA artifact
         uses: actions/download-artifact@v4
         with:
-          name: anibook beta 0.4.4
+          name: anibook beta 0.4.5
           path: artifacts
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.4.4
-          name: anibook beta 0.4.4
+          tag_name: v0.4.5
+          name: anibook beta 0.4.5
           prerelease: true
           body: |
-            AniBook beta 0.4.4
+            AniBook beta 0.4.5
 
             Что нового:
-            - Переработана страница аниме в стиле главного экрана
-            - Обновлены видео, скриншоты, связанные релизы и комментарии
-            - Поиск и его результаты оформлены в стиле AniBook
+            - Уровень репутации в профиле отображается отдельно от уровня доступа
+            - По нажатию на уровень показывается подсказка о репутации
+            - Обе вкладки ленты используют актуальные feed-endpoints Anixart
+            - Фильтр и сегментная навигация приведены к общей теме AniBook
             - Bundle ID: com.pand11k.anibook
-          files: "artifacts/anibook beta 0.4.4.ipa"
+          files: "artifacts/anibook beta 0.4.5.ipa"
           make_latest: false

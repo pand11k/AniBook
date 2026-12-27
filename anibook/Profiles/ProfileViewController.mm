@@ -167,7 +167,7 @@
 @property(nonatomic, retain) UIView* online_dot_view;
 @property(nonatomic, retain) UILabel* username_label;
 @property(nonatomic, retain) UIImageView* verified_view;
-@property(nonatomic, retain) UIView* level_badge_view;
+@property(nonatomic, retain) UIButton* level_badge_view;
 @property(nonatomic, retain) UILabel* level_label;
 @property(nonatomic, retain) UILabel* join_label;
 @property(nonatomic, retain) UILabel* roles_label;
@@ -1293,10 +1293,10 @@ static UIView* AniMakeListLegend(NSString* name, UIColor* color, UILabel** out_c
     username_row.spacing = 6;
     [sheet_stack addArrangedSubview:[self wrapCenteredView:username_row]];
 
-    _level_badge_view = [UIView new];
+    _level_badge_view = [UIButton buttonWithType:UIButtonTypeCustom];
     _level_badge_view.backgroundColor = [UIColor clearColor];
-    _level_badge_view.layer.cornerRadius = 8;
-    _level_badge_view.layer.borderWidth = 1.5;
+    _level_badge_view.layer.cornerRadius = 6;
+    _level_badge_view.layer.borderWidth = 1;
     _level_badge_view.layer.borderColor = [UIColor colorWithRed:0x7c/255.0 green:0xc9/255.0 blue:0x7c/255.0 alpha:1.0].CGColor;
     _level_badge_view.translatesAutoresizingMaskIntoConstraints = NO;
     _level_label = [UILabel new];
@@ -1304,12 +1304,14 @@ static UIView* AniMakeListLegend(NSString* name, UIColor* color, UILabel** out_c
     _level_label.textColor = [UIColor colorWithRed:0x5b/255.0 green:0xb3/255.0 blue:0x5b/255.0 alpha:1.0];
     _level_label.textAlignment = NSTextAlignmentCenter;
     _level_label.translatesAutoresizingMaskIntoConstraints = NO;
+    [_level_badge_view addTarget:self action:@selector(onRatingScoreTapped) forControlEvents:UIControlEventTouchUpInside];
+    _level_badge_view.accessibilityHint = NSLocalizedString(@"app.profile.rating_score.hint", @"");
     [_level_badge_view addSubview:_level_label];
     [NSLayoutConstraint activateConstraints:@[
         [_level_badge_view.widthAnchor constraintGreaterThanOrEqualToConstant:26],
-        [_level_badge_view.heightAnchor constraintEqualToConstant:26],
-        [_level_label.leadingAnchor constraintEqualToAnchor:_level_badge_view.leadingAnchor constant:6],
-        [_level_label.trailingAnchor constraintEqualToAnchor:_level_badge_view.trailingAnchor constant:-6],
+        [_level_badge_view.heightAnchor constraintEqualToConstant:24],
+        [_level_label.leadingAnchor constraintEqualToAnchor:_level_badge_view.leadingAnchor constant:10],
+        [_level_label.trailingAnchor constraintEqualToAnchor:_level_badge_view.trailingAnchor constant:-10],
         [_level_label.centerYAnchor constraintEqualToAnchor:_level_badge_view.centerYAnchor]
     ]];
     _join_label = [self makeCenteredLabel];
@@ -1605,6 +1607,16 @@ static UIView* AniMakeListLegend(NSString* name, UIColor* color, UILabel** out_c
     [self.navigationController pushViewController:[[ProfileFriendsViewController alloc] initWithProfileID:_profile->id isMyProfile:_is_my_profile] animated:YES];
 }
 
+-(void)onRatingScoreTapped {
+    UIAlertController* alert = [UIAlertController alertControllerWithTitle:NSLocalizedString(@"app.profile.rating_score.title", @"")
+                                                                   message:NSLocalizedString(@"app.profile.rating_score.message", @"")
+                                                            preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"app.common.cancel", @"")
+                                              style:UIAlertActionStyleCancel
+                                            handler:nil]];
+    [self presentViewController:alert animated:YES completion:nil];
+}
+
 -(void)onOpenCollectionsTapped {
     if (!_profile) return;
     [self.navigationController pushViewController:[[CollectionsCollectionViewController alloc] initWithPages:_api_proxy.api->collections().profile_collections(_profile->id, 0) axis:UICollectionViewScrollDirectionVertical] animated:YES];
@@ -1743,7 +1755,22 @@ static UIView* AniMakeListLegend(NSString* name, UIColor* color, UILabel** out_c
     _username_label.text = _profile->username.empty() ? @" " : TO_NSSTRING(_profile->username);
     _verified_view.hidden = !_profile->is_verified;
     _online_dot_view.hidden = !_profile->is_online;
-    _level_label.text = [NSString stringWithFormat:@"%d", (int)_profile->privilege_level];
+    NSInteger rating_score = _profile->rating_score;
+    _level_label.text = [NSString stringWithFormat:@"%ld", (long)rating_score];
+    UIColor* rating_color = rating_score > 0
+        ? [UIColor colorWithRed:0x5b/255.0 green:0xb3/255.0 blue:0x5b/255.0 alpha:1.0]
+        : (rating_score < 0
+            ? [UIColor colorWithRed:0xe0/255.0 green:0x4b/255.0 blue:0x4b/255.0 alpha:1.0]
+            : AniSecondaryTextColor());
+    _level_label.textColor = rating_color;
+    UIColor* rating_border_color = rating_score > 0
+        ? [UIColor colorWithRed:0x7c/255.0 green:0xc9/255.0 blue:0x7c/255.0 alpha:1.0]
+        : (rating_score < 0
+            ? [UIColor colorWithRed:0xe0/255.0 green:0x8b/255.0 blue:0x8b/255.0 alpha:1.0]
+            : AniSecondaryTextColor());
+    _level_badge_view.layer.borderColor = rating_border_color.CGColor;
+    _level_badge_view.accessibilityLabel = [NSString stringWithFormat:NSLocalizedString(@"app.profile.rating_score.accessibility", @""),
+                                            (long)rating_score];
     NSDateFormatter* date_formatter = [NSDateFormatter new];
     date_formatter.locale = [NSLocale localeWithLocaleIdentifier:@"ru_RU"];
     date_formatter.dateFormat = @"d MMM yyyy";

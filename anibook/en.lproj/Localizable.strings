@@ -201,6 +201,10 @@
 "app.profile.title" = "Profile";
 "app.profile.edit" = "Edit profile";
 "app.profile.joined" = "joined %@";
+"app.profile.rating_score.title" = "Reputation level";
+"app.profile.rating_score.message" = "Reputation grows through helpful comments, interesting collections, and making new friends. It also affects available features and limits.";
+"app.profile.rating_score.hint" = "Tap to learn about reputation";
+"app.profile.rating_score.accessibility" = "Reputation level: %ld";
 "app.profile.tab.stats" = "Statistics";
 "app.profile.tab.votes" = "Votes";
 "app.profile.tab.collections" = "Collections";

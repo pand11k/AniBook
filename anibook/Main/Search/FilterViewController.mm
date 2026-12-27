@@ -14,6 +14,7 @@
 #import "ReleasesHistoryTableViewController.h"
 #import "ReleasesViewController.h"
 #import "ProfileListsView.h"
+#import "AniUIShared.h"
 
 @class MultiSelectMenuModalViewController;
 
@@ -100,6 +101,7 @@
     std::vector<anixart::EpisodeType::Ptr> _episode_types;
 }
 @property(nonatomic, strong) LibanixartApi* api_proxy;
+@property(nonatomic, retain) CAGradientLayer* header_gradient;
 @property(nonatomic, retain) UIScrollView* scroll_view;
 @property(nonatomic, retain) UIStackView* stack_view;
 @property(nonatomic, retain) SingleSelectMenuButton* status_select_button;
@@ -808,9 +810,26 @@
 
 -(void)setupLayout {
     self.view.backgroundColor = [AppColorProvider backgroundColor];
-    _search_button.backgroundColor = [AppColorProvider primaryColor];
+    _header_gradient = [CAGradientLayer layer];
+    [self.view.layer insertSublayer:_header_gradient atIndex:0];
+    [self updateHeaderGradient];
+    _search_button.backgroundColor = AniCoralColor();
     _search_button.clipsToBounds = YES;
     [self updateGenresExcludeButton];
+}
+
+-(void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    _header_gradient.frame = self.view.bounds;
+}
+
+-(void)traitCollectionDidChange:(UITraitCollection*)previous_trait_collection {
+    [super traitCollectionDidChange:previous_trait_collection];
+    [self updateHeaderGradient];
+}
+
+-(void)updateHeaderGradient {
+    AniApplyHeaderGradient(_header_gradient, self.traitCollection);
 }
 
 -(NSArray<MultiSelectMenuAction*>*)createGenreActions {
