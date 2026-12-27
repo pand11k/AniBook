@@ -14,19 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  cancel_stalled_build:
-    runs-on: ubuntu-latest
-    permissions:
-      actions: write
-    steps:
-      - name: Cancel stalled beta build
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: gh run cancel 52172489855 --repo "$GH_REPO" || true
-
   build:
-    needs: cancel_stalled_build
     runs-on: macos-26-intel
     timeout-minutes: 30
     permissions:
