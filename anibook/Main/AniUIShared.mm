@@ -649,6 +649,7 @@ UIImage* AniVoiceoverLogo(NSString* name) {
         _status_label.hidden = NO;
         _status_label.text = [[ProfileListsView getListStatusName:status] lowercaseString];
         _status_label.backgroundColor = [self colorForStatus:status];
+        _status_label.textColor = status == anixart::Profile::ListStatus::HoldOn ? [UIColor colorWithWhite:0.12 alpha:1.0] : [UIColor whiteColor];
     } else {
         _status_label.hidden = YES;
     }

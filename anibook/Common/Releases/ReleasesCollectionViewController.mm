@@ -134,6 +134,7 @@
     _list_status_label.hidden = NO;
     _list_status_label.text = [ProfileListsView getListStatusName:list_status];
     _list_status_label.backgroundColor = [ProfileListsView getColorForListStatus:list_status];
+    _list_status_label.textColor = list_status == anixart::Profile::ListStatus::HoldOn ? [UIColor colorWithWhite:0.12 alpha:1.0] : [UIColor whiteColor];
 }
 
 @end
