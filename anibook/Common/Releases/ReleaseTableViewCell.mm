@@ -12,6 +12,7 @@
 #import "StringCvt.h"
 
 @interface ReleaseTableViewCell ()
+@property(nonatomic, retain) UIView* card_view;
 @property(nonatomic, retain) LoadableImageView* image_view;
 @property(nonatomic, retain) UILabel* title_label;
 @property(nonatomic, retain) UILabel* description_label;
@@ -22,8 +23,8 @@
 
 @implementation ReleaseTableViewCell
 
-static const CGFloat POSTER_WIDTH = 104;
-static const CGFloat POSTER_HEIGHT = 156;
+static const CGFloat POSTER_WIDTH = 94;
+static const CGFloat POSTER_HEIGHT = 141;
 
 +(NSString*)getIdentifier {
     return @"ReleaseTableViewCell";
@@ -47,72 +48,91 @@ static const CGFloat POSTER_HEIGHT = 156;
     self.contentView.backgroundColor = [UIColor clearColor];
     self.selectionStyle = UITableViewCellSelectionStyleDefault;
 
+    _card_view = [UIView new];
+    _card_view.layer.cornerRadius = 18;
+    _card_view.layer.borderWidth = 1;
+    _card_view.layer.masksToBounds = YES;
+
     _image_view = [LoadableImageView new];
-    _image_view.layer.cornerRadius = 16;
+    _image_view.layer.cornerRadius = 12;
     _image_view.clipsToBounds = YES;
     _image_view.contentMode = UIViewContentModeScaleAspectFit;
 
     _title_label = [UILabel new];
     _title_label.numberOfLines = 2;
-    _title_label.font = [UIFont systemFontOfSize:16 weight:UIFontWeightSemibold];
+    _title_label.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
     _title_label.lineBreakMode = NSLineBreakByTruncatingTail;
 
     _meta_label = [UILabel new];
     _meta_label.numberOfLines = 1;
-    _meta_label.font = [UIFont systemFontOfSize:13.5 weight:UIFontWeightRegular];
+    _meta_label.font = [UIFont systemFontOfSize:12 weight:UIFontWeightMedium];
 
     _description_label = [UILabel new];
-    _description_label.numberOfLines = 4;
-    _description_label.font = [UIFont systemFontOfSize:12.5 weight:UIFontWeightRegular];
+    _description_label.numberOfLines = 3;
+    _description_label.font = [UIFont systemFontOfSize:12 weight:UIFontWeightRegular];
     _description_label.lineBreakMode = NSLineBreakByTruncatingTail;
 
-    [self.contentView addSubview:_image_view];
-    [self.contentView addSubview:_title_label];
-    [self.contentView addSubview:_meta_label];
-    [self.contentView addSubview:_description_label];
+    [self.contentView addSubview:_card_view];
+    [_card_view addSubview:_image_view];
+    [_card_view addSubview:_title_label];
+    [_card_view addSubview:_meta_label];
+    [_card_view addSubview:_description_label];
 
+    _card_view.translatesAutoresizingMaskIntoConstraints = NO;
     _image_view.translatesAutoresizingMaskIntoConstraints = NO;
     _title_label.translatesAutoresizingMaskIntoConstraints = NO;
     _meta_label.translatesAutoresizingMaskIntoConstraints = NO;
     _description_label.translatesAutoresizingMaskIntoConstraints = NO;
     [NSLayoutConstraint activateConstraints:@[
-        [_image_view.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:16],
-        [_image_view.centerYAnchor constraintEqualToAnchor:self.contentView.centerYAnchor],
+        [_card_view.topAnchor constraintEqualToAnchor:self.contentView.topAnchor constant:7],
+        [_card_view.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:12],
+        [_card_view.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-12],
+        [_card_view.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor constant:-7],
+
+        [_image_view.leadingAnchor constraintEqualToAnchor:_card_view.leadingAnchor constant:9],
+        [_image_view.centerYAnchor constraintEqualToAnchor:_card_view.centerYAnchor],
         [_image_view.widthAnchor constraintEqualToConstant:POSTER_WIDTH],
         [_image_view.heightAnchor constraintEqualToConstant:POSTER_HEIGHT],
 
-        [_title_label.topAnchor constraintEqualToAnchor:_image_view.topAnchor constant:2],
-        [_title_label.leadingAnchor constraintEqualToAnchor:_image_view.trailingAnchor constant:20],
-        [_title_label.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-16],
+        [_title_label.topAnchor constraintEqualToAnchor:_card_view.topAnchor constant:10],
+        [_title_label.leadingAnchor constraintEqualToAnchor:_image_view.trailingAnchor constant:12],
+        [_title_label.trailingAnchor constraintEqualToAnchor:_card_view.trailingAnchor constant:-10],
 
-        [_meta_label.topAnchor constraintEqualToAnchor:_title_label.bottomAnchor constant:6],
+        [_meta_label.topAnchor constraintEqualToAnchor:_title_label.bottomAnchor constant:4],
         [_meta_label.leadingAnchor constraintEqualToAnchor:_title_label.leadingAnchor],
         [_meta_label.trailingAnchor constraintLessThanOrEqualToAnchor:_title_label.trailingAnchor],
 
-        [_description_label.topAnchor constraintEqualToAnchor:_meta_label.bottomAnchor constant:8],
+        [_description_label.topAnchor constraintEqualToAnchor:_meta_label.bottomAnchor constant:7],
         [_description_label.leadingAnchor constraintEqualToAnchor:_title_label.leadingAnchor],
         [_description_label.trailingAnchor constraintEqualToAnchor:_title_label.trailingAnchor],
-        [_description_label.bottomAnchor constraintLessThanOrEqualToAnchor:_image_view.bottomAnchor],
+        [_description_label.bottomAnchor constraintLessThanOrEqualToAnchor:_card_view.bottomAnchor constant:-9],
     ]];
 }
 
 -(void)setupLayout {
-    _image_view.backgroundColor = [AppColorProvider foregroundColor1];
+    _card_view.backgroundColor = [AppColorProvider foregroundColor1];
+    _card_view.layer.borderColor = [[AppColorProvider secondaryColor] colorWithAlphaComponent:0.14].CGColor;
+    _image_view.backgroundColor = [AppColorProvider backgroundColor];
     _title_label.textColor = [AppColorProvider textColor];
     _meta_label.textColor = [AppColorProvider textSecondaryColor];
     _description_label.textColor = [AppColorProvider textShyColor];
+
+    UIView* selected_background = [UIView new];
+    selected_background.backgroundColor = [AppColorProvider foregroundColor2];
+    selected_background.layer.cornerRadius = 18;
+    self.selectedBackgroundView = selected_background;
 }
 
 -(void)updateMetaLabel {
     NSMutableAttributedString* text = [[NSMutableAttributedString alloc] initWithString:(_ep_count_text ?: @"") attributes:@{
         NSForegroundColorAttributeName: [AppColorProvider textSecondaryColor],
-        NSFontAttributeName: [UIFont systemFontOfSize:13.5 weight:UIFontWeightRegular]
+            NSFontAttributeName: [UIFont systemFontOfSize:12 weight:UIFontWeightMedium]
     }];
     if (_rating_value > 0) {
         NSString* rating_text = [NSString stringWithFormat:@"  \u2022  %.1f \u2605", round(_rating_value * 10) / 10];
         [text appendAttributedString:[[NSAttributedString alloc] initWithString:rating_text attributes:@{
-            NSForegroundColorAttributeName: [AppColorProvider textSecondaryColor],
-            NSFontAttributeName: [UIFont systemFontOfSize:13.5 weight:UIFontWeightSemibold]
+            NSForegroundColorAttributeName: [AppColorProvider idleColor],
+            NSFontAttributeName: [UIFont systemFontOfSize:12 weight:UIFontWeightSemibold]
         }]];
     }
     _meta_label.attributedText = text;

@@ -582,6 +582,7 @@ UIImage* AniVoiceoverLogo(NSString* name) {
 @end
 
 @interface AniPosterCell ()
+@property(nonatomic, retain) UIView* card_view;
 @property(nonatomic, retain) LoadableImageView* image_view;
 @property(nonatomic, retain) UILabel* status_label;
 @property(nonatomic, retain) UILabel* title_label;
@@ -600,72 +601,90 @@ UIImage* AniVoiceoverLogo(NSString* name) {
     return self;
 }
 -(void)setup {
+    self.contentView.backgroundColor = UIColor.clearColor;
+
+    _card_view = [UIView new];
+    _card_view.backgroundColor = AniCardColor();
+    _card_view.layer.cornerRadius = 18;
+    _card_view.layer.borderWidth = 1;
+    _card_view.layer.borderColor = [[AppColorProvider secondaryColor] colorWithAlphaComponent:0.14].CGColor;
+    _card_view.clipsToBounds = YES;
+
     _image_view = [LoadableImageView new];
     _image_view.clipsToBounds = YES;
-    _image_view.layer.cornerRadius = 14;
     _image_view.contentMode = UIViewContentModeScaleAspectFit;
     _image_view.backgroundColor = AniSurfaceColor();
 
     _status_label = [UILabel new];
-    _status_label.font = [UIFont systemFontOfSize:13 weight:UIFontWeightMedium];
+    _status_label.font = [UIFont systemFontOfSize:10 weight:UIFontWeightBold];
     _status_label.textColor = [UIColor whiteColor];
     _status_label.textAlignment = NSTextAlignmentCenter;
     _status_label.clipsToBounds = YES;
-    _status_label.layer.cornerRadius = 12;
-    _status_label.layer.maskedCorners = kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner;
+    _status_label.layer.cornerRadius = 10;
     _status_label.hidden = YES;
 
     _title_label = [UILabel new];
     _title_label.numberOfLines = 2;
     _title_label.lineBreakMode = NSLineBreakByTruncatingTail;
-    _title_label.font = [UIFont systemFontOfSize:14 weight:UIFontWeightSemibold];
+    _title_label.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
     _title_label.textColor = AniTextColor();
 
     _meta_label = [UILabel new];
     _meta_label.numberOfLines = 1;
-    _meta_label.font = [UIFont systemFontOfSize:12.5 weight:UIFontWeightRegular];
+    _meta_label.font = [UIFont systemFontOfSize:11 weight:UIFontWeightMedium];
     _meta_label.textColor = AniSecondaryTextColor();
 
     _bookmark_view = [UIImageView new];
     _bookmark_view.image = AniSymbol(@"bookmark.fill", 13, UIImageSymbolWeightSemibold);
     _bookmark_view.tintColor = [UIColor colorWithRed:0xf2/255.0 green:0xc9/255.0 blue:0x4c/255.0 alpha:1.0];
+    _bookmark_view.contentMode = UIViewContentModeCenter;
+    _bookmark_view.backgroundColor = [UIColor colorWithWhite:0.05 alpha:0.68];
+    _bookmark_view.layer.cornerRadius = 13;
+    _bookmark_view.clipsToBounds = YES;
     _bookmark_view.hidden = YES;
 
-    [self.contentView addSubview:_image_view];
-    [self.contentView addSubview:_status_label];
-    [self.contentView addSubview:_title_label];
-    [self.contentView addSubview:_meta_label];
-    [self.contentView addSubview:_bookmark_view];
+    [self.contentView addSubview:_card_view];
+    [_card_view addSubview:_image_view];
+    [_card_view addSubview:_status_label];
+    [_card_view addSubview:_title_label];
+    [_card_view addSubview:_meta_label];
+    [_card_view addSubview:_bookmark_view];
 
+    _card_view.translatesAutoresizingMaskIntoConstraints = NO;
     _image_view.translatesAutoresizingMaskIntoConstraints = NO;
     _status_label.translatesAutoresizingMaskIntoConstraints = NO;
     _title_label.translatesAutoresizingMaskIntoConstraints = NO;
     _meta_label.translatesAutoresizingMaskIntoConstraints = NO;
     _bookmark_view.translatesAutoresizingMaskIntoConstraints = NO;
     [NSLayoutConstraint activateConstraints:@[
-        [_image_view.topAnchor constraintEqualToAnchor:self.contentView.topAnchor],
-        [_image_view.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor],
-        [_image_view.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor],
+        [_card_view.topAnchor constraintEqualToAnchor:self.contentView.topAnchor],
+        [_card_view.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor],
+        [_card_view.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor],
+        [_card_view.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor],
+
+        [_image_view.topAnchor constraintEqualToAnchor:_card_view.topAnchor],
+        [_image_view.leadingAnchor constraintEqualToAnchor:_card_view.leadingAnchor],
+        [_image_view.trailingAnchor constraintEqualToAnchor:_card_view.trailingAnchor],
         [_image_view.heightAnchor constraintEqualToAnchor:_image_view.widthAnchor multiplier:1.42],
 
-        [_status_label.leadingAnchor constraintEqualToAnchor:_image_view.leadingAnchor],
-        [_status_label.trailingAnchor constraintEqualToAnchor:_image_view.trailingAnchor],
-        [_status_label.bottomAnchor constraintEqualToAnchor:_image_view.bottomAnchor],
-        [_status_label.heightAnchor constraintEqualToConstant:24],
+        [_status_label.leadingAnchor constraintEqualToAnchor:_image_view.leadingAnchor constant:8],
+        [_status_label.topAnchor constraintEqualToAnchor:_image_view.topAnchor constant:8],
+        [_status_label.trailingAnchor constraintLessThanOrEqualToAnchor:_bookmark_view.leadingAnchor constant:-6],
+        [_status_label.heightAnchor constraintEqualToConstant:21],
 
-        [_title_label.topAnchor constraintEqualToAnchor:_image_view.bottomAnchor constant:6],
-        [_title_label.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor],
-        [_title_label.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor],
+        [_bookmark_view.topAnchor constraintEqualToAnchor:_image_view.topAnchor constant:8],
+        [_bookmark_view.trailingAnchor constraintEqualToAnchor:_image_view.trailingAnchor constant:-8],
+        [_bookmark_view.widthAnchor constraintEqualToConstant:26],
+        [_bookmark_view.heightAnchor constraintEqualToConstant:26],
+
+        [_title_label.topAnchor constraintEqualToAnchor:_image_view.bottomAnchor constant:7],
+        [_title_label.leadingAnchor constraintEqualToAnchor:_card_view.leadingAnchor constant:9],
+        [_title_label.trailingAnchor constraintEqualToAnchor:_card_view.trailingAnchor constant:-9],
 
         [_meta_label.topAnchor constraintEqualToAnchor:_title_label.bottomAnchor constant:2],
-        [_meta_label.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor],
-        [_meta_label.trailingAnchor constraintLessThanOrEqualToAnchor:_bookmark_view.leadingAnchor constant:-4],
-
-        [_bookmark_view.centerYAnchor constraintEqualToAnchor:_meta_label.centerYAnchor],
-        [_bookmark_view.leadingAnchor constraintGreaterThanOrEqualToAnchor:_meta_label.trailingAnchor constant:4],
-        [_bookmark_view.trailingAnchor constraintLessThanOrEqualToAnchor:self.contentView.trailingAnchor],
-        [_bookmark_view.widthAnchor constraintEqualToConstant:12],
-        [_bookmark_view.heightAnchor constraintEqualToConstant:15]
+        [_meta_label.leadingAnchor constraintEqualToAnchor:_title_label.leadingAnchor],
+        [_meta_label.trailingAnchor constraintEqualToAnchor:_title_label.trailingAnchor],
+        [_meta_label.bottomAnchor constraintEqualToAnchor:_card_view.bottomAnchor constant:-8]
     ]];
 }
 -(UIColor*)colorForStatus:(anixart::Profile::ListStatus)status {
@@ -684,7 +703,7 @@ UIImage* AniVoiceoverLogo(NSString* name) {
     _meta_label.text = meta;
     if (show_status && status != anixart::Profile::ListStatus::NotWatching) {
         _status_label.hidden = NO;
-        _status_label.text = [[ProfileListsView getListStatusName:status] lowercaseString];
+        _status_label.text = [NSString stringWithFormat:@" %@ ", [[ProfileListsView getListStatusName:status] lowercaseString]];
         _status_label.backgroundColor = [self colorForStatus:status];
         _status_label.textColor = status == anixart::Profile::ListStatus::HoldOn ? [UIColor colorWithWhite:0.12 alpha:1.0] : [UIColor whiteColor];
     } else {
@@ -872,7 +891,7 @@ UIImage* AniVoiceoverLogo(NSString* name) {
 -(CGSize)collectionView:(UICollectionView*)collection_view layout:(UICollectionViewLayout*)collection_view_layout sizeForItemAtIndexPath:(NSIndexPath*)index_path {
     if (_axis == UICollectionViewScrollDirectionHorizontal) {
         CGFloat w = _fixed_item_width > 0 ? _fixed_item_width : 132.0;
-        CGFloat h = _fixed_item_height > 0 ? _fixed_item_height : (ceil(w * 1.42) + 62.0);
+        CGFloat h = _fixed_item_height > 0 ? _fixed_item_height : (ceil(w * 1.42) + 66.0);
         return CGSizeMake(w, h);
     }
     UICollectionViewFlowLayout* flow = (UICollectionViewFlowLayout*)collection_view_layout;
@@ -884,7 +903,7 @@ UIImage* AniVoiceoverLogo(NSString* name) {
     CGFloat spacing = flow.minimumInteritemSpacing * MAX(_columns - 1, 0);
     CGFloat item_width = floor((width - insets - spacing) / MAX(_columns, 1));
     if (item_width <= 0) item_width = 100.0;
-    return CGSizeMake(item_width, ceil(item_width * 1.42) + 62.0);
+    return CGSizeMake(item_width, ceil(item_width * 1.42) + 66.0);
 }
 -(void)collectionView:(UICollectionView*)collection_view prefetchItemsAtIndexPaths:(NSArray<NSIndexPath*>*)index_paths {
     if (!_data_provider || [_data_provider isEnd]) return;

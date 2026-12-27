@@ -16,6 +16,7 @@
 #import "ProfileListsView.h"
 
 @interface ReleaseCollectionViewCell ()
+@property(nonatomic, retain) UIView* card_view;
 @property(nonatomic, retain) LoadableImageView* image_view;
 @property(nonatomic, retain) UILabel* title_label;
 @property(nonatomic, retain) UILabel* episode_count_label;
@@ -48,59 +49,75 @@
     return self;
 }
 -(void)setup {
+    self.backgroundColor = [UIColor clearColor];
+    self.contentView.backgroundColor = [UIColor clearColor];
+
+    _card_view = [UIView new];
+    _card_view.layer.cornerRadius = 18;
+    _card_view.layer.borderWidth = 1;
+    _card_view.layer.masksToBounds = YES;
+
     _image_view = [LoadableImageView new];
     _image_view.clipsToBounds = YES;
-    _image_view.layer.cornerRadius = 16;
     _image_view.contentMode = UIViewContentModeScaleAspectFit;
     
     _title_label = [UILabel new];
     _title_label.numberOfLines = 2;
     _title_label.lineBreakMode = NSLineBreakByTruncatingTail;
-    _title_label.font = [UIFont systemFontOfSize:13 weight:UIFontWeightMedium];
+    _title_label.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
 
     _episode_count_label = [UILabel new];
     _episode_count_label.numberOfLines = 1;
-    _episode_count_label.font = [UIFont systemFontOfSize:12 weight:UIFontWeightRegular];
+    _episode_count_label.font = [UIFont systemFontOfSize:11 weight:UIFontWeightMedium];
     
     _list_status_label = [UILabel new];
     _list_status_label.textAlignment = NSTextAlignmentCenter;
-    _list_status_label.font = [UIFont systemFontOfSize:12 weight:UIFontWeightMedium];
+    _list_status_label.font = [UIFont systemFontOfSize:10 weight:UIFontWeightBold];
     _list_status_label.textColor = [UIColor whiteColor];
     _list_status_label.layer.cornerRadius = 10;
     _list_status_label.layer.masksToBounds = YES;
     _list_status_label.hidden = YES;
     
-    [self.contentView addSubview:_image_view];
-    [self.contentView addSubview:_title_label];
-    [self.contentView addSubview:_episode_count_label];
-    [self.contentView addSubview:_list_status_label];
+    [self.contentView addSubview:_card_view];
+    [_card_view addSubview:_image_view];
+    [_card_view addSubview:_title_label];
+    [_card_view addSubview:_episode_count_label];
+    [_card_view addSubview:_list_status_label];
     
+    _card_view.translatesAutoresizingMaskIntoConstraints = NO;
     _image_view.translatesAutoresizingMaskIntoConstraints = NO;
     _title_label.translatesAutoresizingMaskIntoConstraints = NO;
     _episode_count_label.translatesAutoresizingMaskIntoConstraints = NO;
     _list_status_label.translatesAutoresizingMaskIntoConstraints = NO;
     [NSLayoutConstraint activateConstraints:@[
-        [_image_view.topAnchor constraintEqualToAnchor:self.contentView.topAnchor constant:12],
-        [_image_view.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:8],
-        [_image_view.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-8],
-        [_image_view.heightAnchor constraintEqualToConstant:162],
+        [_card_view.topAnchor constraintEqualToAnchor:self.contentView.topAnchor],
+        [_card_view.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor],
+        [_card_view.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor],
+        [_card_view.bottomAnchor constraintEqualToAnchor:self.contentView.bottomAnchor],
+
+        [_image_view.topAnchor constraintEqualToAnchor:_card_view.topAnchor],
+        [_image_view.leadingAnchor constraintEqualToAnchor:_card_view.leadingAnchor],
+        [_image_view.trailingAnchor constraintEqualToAnchor:_card_view.trailingAnchor],
+        [_image_view.heightAnchor constraintEqualToAnchor:_image_view.widthAnchor multiplier:1.42],
         
-        [_list_status_label.leadingAnchor constraintEqualToAnchor:_image_view.leadingAnchor constant:6],
-        [_list_status_label.trailingAnchor constraintEqualToAnchor:_image_view.trailingAnchor constant:-6],
-        [_list_status_label.bottomAnchor constraintEqualToAnchor:_image_view.bottomAnchor constant:6],
-        [_list_status_label.heightAnchor constraintEqualToConstant:20],
+        [_list_status_label.leadingAnchor constraintEqualToAnchor:_image_view.leadingAnchor constant:8],
+        [_list_status_label.topAnchor constraintEqualToAnchor:_image_view.topAnchor constant:8],
+        [_list_status_label.heightAnchor constraintEqualToConstant:21],
         
-        [_title_label.topAnchor constraintEqualToAnchor:_image_view.bottomAnchor constant:10],
-        [_title_label.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:12],
-        [_title_label.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-12],
+        [_title_label.topAnchor constraintEqualToAnchor:_image_view.bottomAnchor constant:7],
+        [_title_label.leadingAnchor constraintEqualToAnchor:_card_view.leadingAnchor constant:9],
+        [_title_label.trailingAnchor constraintEqualToAnchor:_card_view.trailingAnchor constant:-9],
         
         [_episode_count_label.topAnchor constraintEqualToAnchor:_title_label.bottomAnchor constant:2],
-        [_episode_count_label.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:12],
-        [_episode_count_label.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-12],
+        [_episode_count_label.leadingAnchor constraintEqualToAnchor:_title_label.leadingAnchor],
+        [_episode_count_label.trailingAnchor constraintEqualToAnchor:_title_label.trailingAnchor],
+        [_episode_count_label.bottomAnchor constraintEqualToAnchor:_card_view.bottomAnchor constant:-8]
     ]];
 }
 -(void)setupLayout {
-    _image_view.backgroundColor = [AppColorProvider foregroundColor1];
+    _card_view.backgroundColor = [AppColorProvider foregroundColor1];
+    _card_view.layer.borderColor = [[AppColorProvider secondaryColor] colorWithAlphaComponent:0.14].CGColor;
+    _image_view.backgroundColor = [AppColorProvider backgroundColor];
     _title_label.textColor = [AppColorProvider textColor];
     _episode_count_label.textColor = [AppColorProvider textSecondaryColor];
 }
@@ -132,7 +149,7 @@
         return;
     }
     _list_status_label.hidden = NO;
-    _list_status_label.text = [ProfileListsView getListStatusName:list_status];
+    _list_status_label.text = [NSString stringWithFormat:@" %@ ", [ProfileListsView getListStatusName:list_status]];
     _list_status_label.backgroundColor = [ProfileListsView getColorForListStatus:list_status];
     _list_status_label.textColor = list_status == anixart::Profile::ListStatus::HoldOn ? [UIColor colorWithWhite:0.12 alpha:1.0] : [UIColor whiteColor];
 }
@@ -318,7 +335,7 @@
     CGFloat width_inset = collection_view_layout.sectionInset.left + collection_view_layout.sectionInset.right;
     CGFloat item_insets = collection_view_layout.minimumInteritemSpacing * (_axis_item_count - 1);
     CGFloat item_width = floor((collection_view.bounds.size.width - width_inset - item_insets) / _axis_item_count);
-    return CGSizeMake(item_width, 12 + 162 + 10 + 34 + 2 + 15 + 8);
+    return CGSizeMake(item_width, ceil((item_width) * 1.42) + 66);
 }
 
 -(UIContextMenuConfiguration *)collectionView:(UICollectionView *)collection_view contextMenuConfigurationForItemAtIndexPath:(NSIndexPath *)index_path point:(CGPoint)point {

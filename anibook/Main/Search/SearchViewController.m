@@ -80,13 +80,22 @@
     field.backgroundColor = [AppColorProvider foregroundColor1];
     field.textColor = [AppColorProvider textColor];
     field.tintColor = [AppColorProvider primaryColor];
-    field.layer.cornerRadius = 14;
+    field.layer.cornerRadius = 16;
+    field.layer.borderWidth = 1;
+    field.layer.borderColor = [[AppColorProvider secondaryColor] colorWithAlphaComponent:0.14].CGColor;
     field.layer.masksToBounds = YES;
-    field.font = [UIFont systemFontOfSize:15 weight:UIFontWeightMedium];
+    field.font = [UIFont systemFontOfSize:15 weight:UIFontWeightRegular];
+    UIImageView* search_icon = (UIImageView*)field.leftView;
+    search_icon.tintColor = [AppColorProvider textSecondaryColor];
     NSAttributedString* placeholder = [[NSAttributedString alloc] initWithString:(_search_bar.placeholder ?: @"") attributes:@{
         NSForegroundColorAttributeName: [AppColorProvider textSecondaryColor]
     }];
     field.attributedPlaceholder = placeholder;
+    [_search_bar setImage:[UIImage systemImageNamed:@"magnifyingglass"] forSearchBarIcon:UISearchBarIconSearch state:UIControlStateNormal];
+    [_search_bar setImage:[UIImage systemImageNamed:@"xmark.circle.fill"] forSearchBarIcon:UISearchBarIconClear state:UIControlStateNormal];
+    _search_bar.searchTextField.leftView.tintColor = [AppColorProvider textSecondaryColor];
+    _search_bar.searchTextField.clearButtonMode = UITextFieldViewModeWhileEditing;
+    self.view.backgroundColor = [AppColorProvider backgroundColor];
 }
 
 -(void)setBarButtonsHidden:(BOOL)hidden {
