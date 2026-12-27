@@ -849,13 +849,15 @@ static size_t PROFILE_WATCH_DYNAMICS_COLLECTION_VIEW_HEIGHT = 200;
 }
 
 static UIColor* AniProfileListColor(NSInteger index) {
+    anixart::Profile::ListStatus status = anixart::Profile::ListStatus::Dropped;
     switch (index) {
-        case 0: return [UIColor colorWithRed:0x4c/255.0 green:0xc8/255.0 blue:0x6a/255.0 alpha:1.0];
-        case 1: return [UIColor colorWithRed:0xc0/255.0 green:0x6a/255.0 blue:0xd6/255.0 alpha:1.0];
-        case 2: return [UIColor colorWithRed:0x5b/255.0 green:0x6e/255.0 blue:0xe8/255.0 alpha:1.0];
-        case 3: return [UIColor colorWithRed:0xf2/255.0 green:0xc9/255.0 blue:0x4c/255.0 alpha:1.0];
-        default: return [UIColor colorWithRed:0xf0/255.0 green:0x5a/255.0 blue:0x5a/255.0 alpha:1.0];
+        case 0: status = anixart::Profile::ListStatus::Watching; break;
+        case 1: status = anixart::Profile::ListStatus::Plan; break;
+        case 2: status = anixart::Profile::ListStatus::Watched; break;
+        case 3: status = anixart::Profile::ListStatus::HoldOn; break;
+        default: status = anixart::Profile::ListStatus::Dropped; break;
     }
+    return [ProfileListsView getColorForListStatus:status];
 }
 
 static UIView* AniMakeListLegend(NSString* name, UIColor* color, UILabel** out_count_label) {

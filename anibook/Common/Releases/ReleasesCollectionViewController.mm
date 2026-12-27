@@ -51,7 +51,7 @@
     _image_view = [LoadableImageView new];
     _image_view.clipsToBounds = YES;
     _image_view.layer.cornerRadius = 16;
-    _image_view.contentMode = UIViewContentModeScaleAspectFill;
+    _image_view.contentMode = UIViewContentModeScaleAspectFit;
     
     _title_label = [UILabel new];
     _title_label.numberOfLines = 2;
@@ -65,7 +65,7 @@
     _list_status_label = [UILabel new];
     _list_status_label.textAlignment = NSTextAlignmentCenter;
     _list_status_label.font = [UIFont systemFontOfSize:12 weight:UIFontWeightMedium];
-    _list_status_label.textColor = [UIColor colorWithRed:0xd5/255.0 green:0xdb/255.0 blue:0xff/255.0 alpha:1.0];
+    _list_status_label.textColor = [UIColor whiteColor];
     _list_status_label.layer.cornerRadius = 10;
     _list_status_label.layer.masksToBounds = YES;
     _list_status_label.hidden = YES;

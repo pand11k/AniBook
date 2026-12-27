@@ -50,7 +50,7 @@ static const CGFloat POSTER_HEIGHT = 156;
     _image_view = [LoadableImageView new];
     _image_view.layer.cornerRadius = 16;
     _image_view.clipsToBounds = YES;
-    _image_view.contentMode = UIViewContentModeScaleAspectFill;
+    _image_view.contentMode = UIViewContentModeScaleAspectFit;
 
     _title_label = [UILabel new];
     _title_label.numberOfLines = 2;

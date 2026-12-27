@@ -348,7 +348,7 @@
     self.layer.cornerRadius = 8.0;
     
     _image_view = [LoadableImageView new];
-    _image_view.contentMode = UIViewContentModeScaleAspectFill;
+    _image_view.contentMode = UIViewContentModeScaleAspectFit;
     
     _title_label = [UILabel new];
     _title_label.font = [UIFont systemFontOfSize:36];
@@ -653,7 +653,7 @@
     self.clipsToBounds = YES;
     self.layer.cornerRadius = 8;
     _image_view = [LoadableImageView new];
-    _image_view.contentMode = UIViewContentModeScaleAspectFill;
+    _image_view.contentMode = UIViewContentModeScaleAspectFit;
     
     [self addSubview:_image_view];
     
@@ -931,8 +931,8 @@
     _release_image_view = [LoadableImageView new];
     _release_image_view.layer.cornerRadius = 16.0;
     _release_image_view.layer.masksToBounds = YES;
-    _release_image_view.contentMode = UIViewContentModeScaleAspectFill;
-    _release_image_view.backgroundColor = [[UIColor blackColor] colorWithAlphaComponent:0.25];
+    _release_image_view.contentMode = UIViewContentModeScaleAspectFit;
+    _release_image_view.backgroundColor = [UIColor clearColor];
 
     [_hero_container addSubview:_hero_backdrop_view];
     [_hero_container addSubview:_hero_blur_view];

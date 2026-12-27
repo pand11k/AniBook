@@ -74,6 +74,219 @@ UIImage* AniSymbol(NSString* name, CGFloat size, UIImageSymbolWeight weight) {
     return image;
 }
 
+static NSString* AniNormalizeVoiceName(NSString* name) {
+    if (![name isKindOfClass:NSString.class]) return @"";
+    NSArray<NSString*>* parts = [[name lowercaseString] componentsSeparatedByCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    NSMutableArray<NSString*>* words = [NSMutableArray array];
+    for (NSString* part in parts) {
+        if (part.length > 0) [words addObject:part];
+    }
+    return [words componentsJoinedByString:@" "];
+}
+
+UIImage* AniVoiceoverLogo(NSString* name) {
+    static NSDictionary<NSString*, NSString*>* logo_map = nil;
+    static dispatch_once_t once_token;
+    dispatch_once(&once_token, ^{
+        logo_map = @{
+        @"ailiberty": @"vo_b842824f_bb6f_48",
+        @"amazing dubbing": @"vo_amazing_dubbing",
+        @"ancord": @"vo_ancord",
+        @"ancord многоголосый": @"vo_ancord",
+        @"anibaza": @"vo_anibaza",
+        @"aniboom": @"vo_aniboom",
+        @"anicosmic": @"vo_anicosmic",
+        @"anidub": @"vo_anidub",
+        @"anidub online": @"vo_anidub_online",
+        @"aniflames": @"vo_aniflames",
+        @"anihope": @"vo_d88f5499_cab3_40",
+        @"anijoy": @"vo_anijoy",
+        @"anileague": @"vo_anileague",
+        @"aniliberty": @"vo_aniliberty",
+        @"anilibria": @"vo_anilibria",
+        @"anilibria 18+": @"vo_anilibria",
+        @"anilibria old": @"vo_anilibria",
+        @"animaunt": @"vo_animaunt",
+        @"animevost": @"vo_animevost",
+        @"animy": @"vo_animy",
+        @"aniplague": @"vo_aniplague",
+        @"anirimplee": @"vo_325bbbea_5a78_49",
+        @"anirise": @"vo_anirise",
+        @"anistar": @"vo_anistar",
+        @"anistar многоголосый": @"vo_anistar",
+        @"anitime voice": @"vo_b7ec5263_268c_4f",
+        @"anything group": @"vo_anything_group",
+        @"bebradub": @"vo_eca3af24_d8f2_42",
+        @"bizarre dubbing": @"vo_099df663_b1cf_4c",
+        @"dobrovoice": @"vo_b2038159_b30f_4c",
+        @"dream cast": @"vo_dream_cast",
+        @"dreamyvoice": @"vo_dreamyvoice",
+        @"dubclub": @"vo_dubclub",
+        @"flowers media": @"vo_4f8c8b81_2313_4c",
+        @"freedubstudio": @"vo_freedubstudio",
+        @"frittyxt": @"vo_e6a6e1ab_0dc3_4f",
+        @"fronda": @"vo_fronda",
+        @"fumodub": @"vo_fumodub",
+        @"g-dub": @"vo_b9c59be3_c00d_4e",
+        @"hon-kon studio": @"vo_5abb493e_3f59_4f",
+        @"horizon": @"vo_horizon",
+        @"inkwell studio": @"vo_inkwell_studio",
+        @"irilia": @"vo_irilia",
+        @"j&n union": @"vo_jn_union",
+        @"jam club": @"vo_jam_club",
+        @"kaiju sound": @"vo_kaiju_sound",
+        @"kazoku project": @"vo_kazoku_project",
+        @"kitsune studio": @"vo_kitsune_studio",
+        @"koekak": @"vo_koekak",
+        @"le-production": @"vo_le_production",
+        @"lightfamily": @"vo_lightfamily",
+        @"lostlife studio | субтитры": @"vo_lostlife_studio",
+        @"lunar-vox": @"vo_1d4c6b65_c020_4e",
+        @"moonwalkers": @"vo_moonwalkers",
+        @"new horizons studio": @"vo_new_horizons_studio",
+        @"nineteg studio": @"vo_4ab0ca10_54b3_49",
+        @"onwave": @"vo_onwave",
+        @"pantsuvoice": @"vo_e4bb3949_d5d4_40",
+        @"red head sound": @"vo_4f956e5a_fbfd_46",
+        @"renascendi voice": @"vo_32cc82fc_a296_4a",
+        @"shiza project": @"vo_shiza_project",
+        @"silver aniage": @"vo_silveraniage",
+        @"sora project": @"vo_43ad7436_6eda_49",
+        @"sovetromantica": @"vo_sovetromantica",
+        @"studii net": @"vo_684e751b_01a2_4e",
+        @"studio band": @"vo_studio_band",
+        @"sundub": @"vo_1ea9a605_56d4_4f",
+        @"taptapdub": @"vo_95dcf160_e1e0_4d",
+        @"tvshows": @"vo_tvshows",
+        @"vf-studio": @"vo_vf_studio",
+        @"voiceland": @"vo_voiceland",
+        @"voiceland | субтитры": @"vo_voiceland",
+        @"youkai studio": @"vo_431df4ce_b3c7_4d",
+        @"youmiteru": @"vo_youmiteru",
+        @"zxcdub": @"vo_c24dab1f_2413_48",
+        @"дубляжная": @"vo_dublyajnaya",
+        @"заговорщики": @"vo_4a16cd6e_fdb8_48",
+        @"закадровый отдел": @"vo_7dd97cfd_55e4_4e",
+        @"инь ян войс": @"vo_yinyangvoice",
+        @"кладбище топовых релизов": @"vo_graveyard_of_top_releases",
+        @"комната диди": @"vo_komnatadidi",
+        @"оканэ": @"vo_okane",
+        @"пва шоу": @"vo_pvashow",
+        @"пол второго ночи": @"vo_dae5e086_5982_41",
+        @"студийный огурчик": @"vo_ca8c3a45_654d_4e",
+        @"субтитры | aniboom": @"vo_aniboom",
+        @"субтитры | anijoy": @"vo_anijoy",
+        @"субтитры | anilibria": @"vo_anilibria",
+        @"субтитры | animy": @"vo_animy",
+        @"субтитры | anirise": @"vo_anirise",
+        @"субтитры | kazoku project": @"vo_kazoku_project",
+        @"субтитры | sovetromantica": @"vo_sovetromantica",
+        @"субтитры | манипулятор": @"vo_d9954b09_c604_4f",
+        @"творческая студия мир": @"vo_studio_mir",
+        @"ушастая озвучка": @"vo_eareddub",
+        };
+    });
+    NSString* key = AniNormalizeVoiceName(name);
+    if (key.length == 0) return nil;
+    NSString* slug = logo_map[key];
+    if (!slug) {
+        NSArray<NSString*>* variants = @[
+            [[key componentsSeparatedByString:@"|"] firstObject],
+            [[key componentsSeparatedByString:@"("] firstObject],
+        ];
+        for (NSString* variant in variants) {
+            NSString* candidate = AniNormalizeVoiceName(variant);
+            if (logo_map[candidate]) {
+                slug = logo_map[candidate];
+                break;
+            }
+        }
+    }
+    if (!slug) {
+        NSArray<NSString*>* suffixes = @[@" 18+", @" old", @" junior", @" многоголосый", @" одноголосый", @" двухголосый"];
+        for (NSString* suffix in suffixes) {
+            if ([key hasSuffix:suffix]) {
+                NSString* candidate = AniNormalizeVoiceName([key substringToIndex:key.length - suffix.length]);
+                if (logo_map[candidate]) {
+                    slug = logo_map[candidate];
+                    break;
+                }
+            }
+        }
+    }
+    if (!slug) return nil;
+    return [UIImage imageNamed:slug];
+}
+
+@interface AniVoiceoverLogoView ()
+@property(nonatomic, retain) UIImageView* image_view;
+@property(nonatomic, retain) UIImageView* fallback_view;
+@property(nonatomic) CGFloat fallback_point_size;
+@end
+
+@implementation AniVoiceoverLogoView
+
+-(instancetype)initWithSize:(CGFloat)size {
+    self = [super initWithFrame:CGRectZero];
+    self.translatesAutoresizingMaskIntoConstraints = NO;
+    self.layer.cornerRadius = size * 0.26;
+    self.clipsToBounds = YES;
+    self.userInteractionEnabled = NO;
+
+    _image_view = [UIImageView new];
+    _image_view.contentMode = UIViewContentModeScaleAspectFit;
+    _image_view.translatesAutoresizingMaskIntoConstraints = NO;
+    [self addSubview:_image_view];
+
+    _fallback_point_size = size * 0.42;
+    _fallback_view = [UIImageView new];
+    _fallback_view.image = AniSymbol(@"mic.fill", _fallback_point_size, UIImageSymbolWeightSemibold);
+    _fallback_view.contentMode = UIViewContentModeScaleAspectFit;
+    _fallback_view.translatesAutoresizingMaskIntoConstraints = NO;
+    [self addSubview:_fallback_view];
+
+    [NSLayoutConstraint activateConstraints:@[
+        [self.widthAnchor constraintEqualToConstant:size],
+        [self.heightAnchor constraintEqualToConstant:size],
+        [_image_view.topAnchor constraintEqualToAnchor:self.topAnchor constant:2],
+        [_image_view.leadingAnchor constraintEqualToAnchor:self.leadingAnchor constant:2],
+        [_image_view.trailingAnchor constraintEqualToAnchor:self.trailingAnchor constant:-2],
+        [_image_view.bottomAnchor constraintEqualToAnchor:self.bottomAnchor constant:-2],
+        [_fallback_view.centerXAnchor constraintEqualToAnchor:self.centerXAnchor],
+        [_fallback_view.centerYAnchor constraintEqualToAnchor:self.centerYAnchor],
+        [_fallback_view.widthAnchor constraintEqualToConstant:size * 0.5],
+        [_fallback_view.heightAnchor constraintEqualToConstant:size * 0.5]
+    ]];
+    self.backgroundColor = AniSurfaceColor();
+    _fallback_view.tintColor = AniSecondaryTextColor();
+    return self;
+}
+
+-(void)setVoiceName:(NSString*)name {
+    UIImage* logo = AniVoiceoverLogo(name);
+    if (logo) {
+        _image_view.image = logo;
+        _image_view.hidden = NO;
+        _fallback_view.hidden = YES;
+        self.backgroundColor = [UIColor whiteColor];
+    } else {
+        _image_view.image = nil;
+        _image_view.hidden = YES;
+        _fallback_view.hidden = NO;
+        NSString* lowered = [name lowercaseString] ?: @"";
+        NSString* symbol = @"mic.fill";
+        if ([lowered containsString:@"субтитр"] || [lowered containsString:@"subtitle"]) {
+            symbol = @"captions.bubble.fill";
+        } else if ([lowered containsString:@"оригинал"] || [lowered containsString:@"original"]) {
+            symbol = @"waveform";
+        }
+        _fallback_view.image = AniSymbol(symbol, _fallback_point_size, UIImageSymbolWeightSemibold);
+        self.backgroundColor = AniSurfaceColor();
+    }
+}
+
+@end
+
 @interface AniTopBarView ()
 @property(nonatomic, retain) UIButton* logo_button;
 @property(nonatomic, retain) UIButton* back_button;
@@ -353,7 +566,7 @@ UIImage* AniSymbol(NSString* name, CGFloat size, UIImageSymbolWeight weight) {
     _image_view = [LoadableImageView new];
     _image_view.clipsToBounds = YES;
     _image_view.layer.cornerRadius = 14;
-    _image_view.contentMode = UIViewContentModeScaleAspectFill;
+    _image_view.contentMode = UIViewContentModeScaleAspectFit;
     _image_view.backgroundColor = AniSurfaceColor();
 
     _status_label = [UILabel new];
@@ -419,20 +632,7 @@ UIImage* AniSymbol(NSString* name, CGFloat size, UIImageSymbolWeight weight) {
     ]];
 }
 -(UIColor*)colorForStatus:(anixart::Profile::ListStatus)status {
-    switch (status) {
-        case anixart::Profile::ListStatus::Watching:
-            return [UIColor colorWithRed:0x2f/255.0 green:0x8f/255.0 blue:0x4e/255.0 alpha:0.96];
-        case anixart::Profile::ListStatus::Plan:
-            return [UIColor colorWithRed:0x8e/255.0 green:0x6f/255.0 blue:0xd8/255.0 alpha:0.96];
-        case anixart::Profile::ListStatus::Watched:
-            return [UIColor colorWithRed:0x3f/255.0 green:0x5b/255.0 blue:0xd6/255.0 alpha:0.96];
-        case anixart::Profile::ListStatus::HoldOn:
-            return [UIColor colorWithRed:0xe6/255.0 green:0xa8/255.0 blue:0x30/255.0 alpha:0.96];
-        case anixart::Profile::ListStatus::Dropped:
-            return [UIColor colorWithRed:0xe0/255.0 green:0x52/255.0 blue:0x52/255.0 alpha:0.96];
-        default:
-            return [[UIColor blackColor] colorWithAlphaComponent:0.6];
-    }
+    return [ProfileListsView getColorForListStatus:status];
 }
 -(void)setImageUrl:(NSURL*)image_url
              title:(NSString*)title
