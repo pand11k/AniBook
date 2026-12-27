@@ -16,37 +16,6 @@
 
 #pragma mark - Helpers
 
-class AniFeedArticlesPages final : public anixart::EmptyContentPaginator<anixart::Article> {
-public:
-    AniFeedArticlesPages(const anixart::ApiSession& session,
-                         const std::string& token,
-                         int32_t page,
-                         bool latest)
-        : anixart::EmptyContentPaginator<anixart::Article>(page),
-          _session(session),
-          _token(token),
-          _latest(latest) {}
-
-protected:
-    anixart::json::CachingJsonObject do_request(int32_t page) const override {
-        anixart::requests::ApiGetRequest request;
-        request.sub_url = std::string(_latest ? "feed/latest/all/" : "feed/all/") + std::to_string(page);
-        if (_latest) {
-            request.params = {{"token", _token}};
-        } else {
-            request.params = {{"date", "0"}, {"token", _token}};
-        }
-        return anixart::json::CachingJsonObject(
-            _session.api_request(request)
-        );
-    }
-
-private:
-    const anixart::ApiSession& _session;
-    std::string _token;
-    bool _latest;
-};
-
 static UIColor* AniFeedVoteUpColor(void) {
     return [UIColor colorWithRed:0x3f/255.0 green:0xa8/255.0 blue:0x5a/255.0 alpha:1.0];
 }
@@ -613,9 +582,14 @@ static void AniFeedExtractBody(anixart::Article::Ptr article, NSString* __autore
     [_api_proxy asyncCall:^BOOL(anixart::Api* api) {
         if (generation != self->_generation) return NO;
         if (reset) {
-            self->_pages = std::make_unique<AniFeedArticlesPages>(
-                api->get_session(), api->get_token(), 0, tab != 0
-            );
+            if (tab != 0) {
+                self->_pages = api->articles().get_latest_articles(0);
+            } else {
+                anixart::requests::ArticlesFilterRequest request;
+                request.channel_id = anixart::ChannelID{0};
+                request.date_filter = anixart::requests::ArticlesFilterRequest::DateFilter::None;
+                self->_pages = api->articles().get_articles(request, 0);
+            }
             if (!self->_pages) {
                 end = YES;
                 return YES;

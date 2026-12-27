@@ -3940,7 +3940,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = anibook/anibook.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_TEAM = CH7CVD4PVH;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = anibook/Info.plist;
@@ -3955,7 +3955,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.4.5;
+				MARKETING_VERSION = 0.4.6;
 				PRODUCT_BUNDLE_IDENTIFIER = com.pand11k.anibook;
 				PRODUCT_NAME = anibook;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -3970,7 +3970,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = anibook/anibook.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_TEAM = CH7CVD4PVH;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = anibook/Info.plist;
@@ -3985,7 +3985,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.4.5;
+				MARKETING_VERSION = 0.4.6;
 				PRODUCT_BUNDLE_IDENTIFIER = com.pand11k.anibook;
 				PRODUCT_NAME = anibook;
 				SWIFT_EMIT_LOC_STRINGS = YES;
