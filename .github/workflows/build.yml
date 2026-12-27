@@ -4,21 +4,13 @@ on:
   workflow_dispatch:
   push:
     branches: [master]
+    paths:
+      - "anibook/**"
+      - "anibook.xcodeproj/**"
+      - ".github/workflows/build.yml"
 
 jobs:
-  cancel_previous_publish:
-    runs-on: ubuntu-latest
-    permissions:
-      actions: write
-    steps:
-      - name: Cancel run that still targets the mutable latest release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: gh run cancel 52172231044 --repo "$GH_REPO" || true
-
   build:
-    needs: cancel_previous_publish
     runs-on: macos-26-intel
     permissions:
       contents: write
